@@ -1,0 +1,2200 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Análise humana e IA — RED de Conscientização (Ensino Médio)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fontes Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              200: '#bfdbfe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-brand-200 selection:text-brand-900 min-h-screen flex flex-col">
+
+  <!-- Cabeçalho Institucional & Placar de Auditoria -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Marca e Título do RED -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-extrabold text-base shadow-sm" aria-hidden="true">
+            👁️‍🗨️
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">Análise humana e IA</h1>
+              <span class="hidden sm:inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200">Ensino Médio</span>
+            </div>
+            <p class="text-xs text-slate-500">Descrição de Objetos do cotidiano</p>
+          </div>
+        </div>
+
+        <!-- Placar Rápido de Rodadas + Chave IA + Modo Professor -->
+        <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+          <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200" title="Total de objetos do dia a dia auditados nesta sessão">
+            <span class="text-xs font-medium text-slate-600">Rodadas:</span>
+            <span id="score-rounds" class="text-xs font-extrabold text-slate-900">0</span>
+          </div>
+
+          <div class="flex items-center gap-2 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200" title="Vezes em que a IA acertou por associação estatística de palavras">
+            <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+            <span class="text-xs font-medium text-emerald-800 hidden md:inline">Acertos IA:</span>
+            <span id="score-hits" class="text-xs font-extrabold text-emerald-700">0</span>
+          </div>
+
+          <div class="flex items-center gap-2 bg-rose-50 px-3 py-1.5 rounded-xl border border-rose-200" title="Vezes em que a IA errou, generalizou ou caiu em ambiguidade/viés">
+            <span class="w-2 h-2 rounded-full bg-rose-600"></span>
+            <span class="text-xs font-medium text-rose-800 hidden md:inline">Erros / Vieses IA:</span>
+            <span id="score-biases" class="text-xs font-extrabold text-rose-700">0</span>
+          </div>
+
+          <button
+            id="btn-open-api-config"
+            type="button"
+            class="px-3 py-2 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-100 transition flex items-center gap-1.5"
+            title="Configurar chave opcional da API Gemini ou usar modo automático"
+          >
+            <span>🔑 API IA</span>
+          </button>
+
+          <button
+            id="btn-open-history"
+            type="button"
+            class="px-3 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition flex items-center gap-1.5"
+          >
+            <span>📋 Diário (<span id="history-count-btn">0</span>)</span>
+          </button>
+
+          <button
+            id="btn-open-teacher"
+            type="button"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition shadow-sm flex items-center gap-1.5"
+          >
+            <span>📚 Modo Professor</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Indicador Visual das 3 Etapas da Rodada -->
+      <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 text-xs overflow-x-auto">
+        <div id="step-pill-1" class="flex items-center gap-2 px-3 py-1.5 rounded-lg font-bold bg-brand-600 text-white whitespace-nowrap">
+          <span>1. Observação Humana sem Rótulos</span>
+        </div>
+        <span class="text-slate-300 font-bold">→</span>
+        <div id="step-pill-2" class="flex items-center gap-2 px-3 py-1.5 rounded-lg font-semibold bg-slate-100 text-slate-500 whitespace-nowrap">
+          <span>2. Inferência Cega da IA (Só Texto)</span>
+        </div>
+        <span class="text-slate-300 font-bold">→</span>
+        <div id="step-pill-3" class="flex items-center gap-2 px-3 py-1.5 rounded-lg font-semibold bg-slate-100 text-slate-500 whitespace-nowrap">
+          <span>3. Revelação & Auditoria de Viés</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast de Notificações (Substitui alert/confirm) -->
+  <div id="toast-container" aria-live="polite" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Área Principal -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ===================================================================== -->
+    <!-- ETAPA 1: O DESAFIO DA OBSERVAÇÃO HUMANA SEM RÓTULOS                   -->
+    <!-- ===================================================================== -->
+    <section id="stage-1" class="space-y-6">
+      <!-- Banner Pedagógico Introdutório -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1.5 max-w-3xl">
+          <span class="inline-block text-[11px] font-bold uppercase tracking-wider text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-full">
+            Letramento em IA
+          </span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">
+            Você consegue fazer a IA adivinhar um objeto apenas com palavras?
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            Escolha ou sorteie o objeto. Observe-o e descreva-o detalhadamente <strong>sem dizer o nome nem sinônimos</strong>.
+          </p>
+        </div>
+
+        <!-- Seletor de Categoria do Dia a Dia + Sortear / Escolher -->
+        <div class="flex flex-col sm:flex-row lg:flex-col gap-2 shrink-0 bg-slate-50 p-3.5 rounded-xl border border-slate-200 min-w-[240px]">
+          <label for="pool-filter" class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Categoria do Dia a Dia:</label>
+          <select id="pool-filter" class="text-xs font-semibold bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <option value="all">Todas as Categorias (24 Objetos)</option>
+            <option value="cozinha_mesa">Cozinha & Mesa</option>
+            <option value="casa_ferramentas">Casa & Ferramentas</option>
+            <option value="escritorio_estudo">Escritório & Estudo</option>
+            <option value="acessorios_objetos">Acessórios & Objetos</option>
+          </select>
+
+          <label for="specific-object-select" class="text-[11px] font-bold uppercase tracking-wider text-slate-500 pt-1">Ou escolher objeto (rótulo oculto):</label>
+          <select id="specific-object-select" class="text-xs font-semibold bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <option value="">-- Aleatório da categoria --</option>
+          </select>
+
+          <button
+            id="btn-new-image"
+            type="button"
+            class="mt-1 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm"
+          >
+            <span>Sortear outro objeto</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Grade Principal da Etapa 1: Imagem à Esquerda | Editor de Descrição à Direita -->
+      <div class="grid lg:grid-cols-12 gap-6 items-start">
+        <!-- Cartão da Imagem do Objeto Comum -->
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="image-category-badge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200">
+              Carregando categoria...
+            </span>
+            <div class="flex items-center gap-2">
+              <span id="image-source-badge" class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span id="image-source-label">Banco Aberto</span>
+              </span>
+              <button
+                id="btn-toggle-zoom"
+                type="button"
+                class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition"
+                title="Ampliar detalhes da imagem"
+              >
+                🔍 Zoom
+              </button>
+            </div>
+          </div>
+
+          <!-- Container da Imagem com Lupa/Zoom Interativo -->
+          <div id="image-frame" class="relative rounded-xl overflow-hidden bg-slate-950 border border-slate-200 aspect-[4/3] flex items-center justify-center cursor-zoom-in select-none">
+            <img
+              id="target-image"
+              src=""
+              alt="Objeto comum do dia a dia para descrição cega"
+              class="w-full h-full object-contain transition-transform duration-300 ease-out"
+            />
+            <div id="zoom-indicator" class="hidden absolute top-3 left-3 bg-slate-900/85 text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-slate-700 pointer-events-none">
+              🔍 Zoom 1.85x ativo (mova o cursor ou clique para sair)
+            </div>
+            <div id="image-loader" class="hidden absolute inset-0 bg-slate-900/85 backdrop-blur-sm flex flex-col items-center justify-center text-white p-4 text-center">
+              <div class="w-8 h-8 border-4 border-brand-400 border-t-transparent rounded-full animate-spin mb-2"></div>
+              <p id="loader-status-text" class="text-xs font-semibold">Carregando imagem do objeto...</p>
+            </div>
+          </div>
+
+          <!-- Aviso sobre Nome Oculto & Pista Visual -->
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 flex items-start justify-between gap-3 text-xs">
+            <div class="space-y-1">
+              <p class="font-bold text-slate-800">Nome do objeto do desafio</p>
+              <p class="text-slate-600">
+                Descreva o que você vê sem escrever o nome nem sinônimos diretos. Quanto mais detalhes, mais interessante é testar como a IA reage! :]
+              </p>
+            </div>
+            <button
+              id="btn-peek-hint"
+              type="button"
+              class="shrink-0 px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 font-semibold hover:bg-slate-100 transition text-[11px]"
+              title="Exibir uma pista de observação sem revelar o nome"
+            >
+              Pista
+            </button>
+          </div>
+
+          <div id="visual-hint-box" class="hidden p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-950">
+            <strong>Foco de observação sugerido:</strong> <span id="visual-hint-text"></span>
+          </div>
+        </div>
+
+        <!-- Cartão de Redação da Descrição Cega -->
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Descrição detalhada</h3>
+            <span id="char-counter" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
+              0 / 100 caracteres
+            </span>
+          </div>
+
+          <!-- 5 Chips Auxiliares de Observação (formato, material, cor/textura, partes/encaixes, função/uso) -->
+          <div class="space-y-1.5">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500"> Termos comumente utilizados (clique para inserir):</p>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-snippet="Tem formato " class="snippet-btn text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 border border-slate-200 font-medium transition">+ Formato</button>
+              <button type="button" data-snippet="É feito de " class="snippet-btn text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 border border-slate-200 font-medium transition">+ Material</button>
+              <button type="button" data-snippet="Apresenta cor e textura " class="snippet-btn text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 border border-slate-200 font-medium transition">+ Cor / Textura</button>
+              <button type="button" data-snippet="Possui partes e encaixes como " class="snippet-btn text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 border border-slate-200 font-medium transition">+ Partes / Encaixes</button>
+              <button type="button" data-snippet="Na rotina, costuma ser usado para " class="snippet-btn text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 border border-slate-200 font-medium transition">+ Função / Uso (sem nomear)</button>
+            </div>
+          </div>
+
+          <!-- Textarea Principal -->
+          <div>
+            <label for="student-description" class="sr-only">Descreva o objeto</label>
+            <textarea
+              id="student-description"
+              rows="6"
+              placeholder="Ex.: Tem formato alongado com uma ponta arredondada e côncava e um cabo reto. É feito de madeira clara com textura lisa e leve. Na rotina, costuma ser usado para mexer ou servir alimentos em panelas..."
+              class="w-full rounded-xl border-2 border-slate-300 p-4 text-sm text-slate-900 leading-relaxed focus:outline-none focus:border-brand-600 transition"
+            ></textarea>
+          </div>
+
+          <!-- Detector Anti-Spoiler em Tempo Real -->
+          <div id="forbidden-warning" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-xs space-y-1">
+            <p class="font-extrabold flex items-center gap-1.5">
+              <span>🚫 Detector: nome ou sinônimo direto</span>
+            </p>
+            <p>
+              Você escreveu: <strong id="forbidden-found-list" class="underline font-mono bg-rose-100 px-1.5 py-0.5 rounded"></strong>. Apague ou troque por características físicas e de uso!
+            </p>
+          </div>
+
+          <!-- Indicadores de Riqueza Descritiva -->
+          <div class="space-y-2 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div class="flex justify-between text-xs">
+              <span class="font-semibold text-slate-700">Riqueza da descrição:</span>
+              <span id="detail-quality-label" class="font-bold text-slate-500">Faltam 50 caracteres</span>
+            </div>
+            <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+              <div id="detail-quality-bar" class="bg-brand-600 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 pt-1 text-[11px]">
+              <span id="attr-shape" class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-400 font-medium">○ Formato</span>
+              <span id="attr-material" class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-400 font-medium">○ Material / Textura</span>
+              <span id="attr-parts" class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-400 font-medium">○ Partes / Função</span>
+            </div>
+          </div>
+
+          <!-- Botão de Envio para a IA Cega -->
+          <div class="pt-1">
+            <button
+              id="btn-submit-description"
+              type="button"
+              disabled
+              class="w-full py-3.5 px-5 rounded-xl font-extrabold text-sm transition shadow-sm flex items-center justify-center gap-2 bg-slate-300 text-slate-500 cursor-not-allowed"
+            >
+              <span>Enviar descrição</span>
+            </button>
+            <p class="text-[11px] text-slate-500 text-center mt-2">
+              Experimento cego: a imagem não é enviada — a IA adivinha apenas pelas palavras descritas.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ETAPA 2: PROCESSAMENTO CEGO DA IA (SÓ TEXTO, SEM IMAGEM)              -->
+    <!-- ===================================================================== -->
+    <!-- ETAPA 2: PROCESSAMENTO CEGO DA IA (VISUALIZAÇÃO DIDÁTICA)              -->
+    <!-- ===================================================================== -->
+    <section id="stage-2" class="hidden max-w-3xl mx-auto space-y-6 py-4">
+      <div class="bg-slate-900 text-white rounded-2xl p-6 sm:p-8 shadow-xl border border-slate-800 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center text-lg animate-pulse">🧠</div>
+            <div>
+              <h2 class="text-lg sm:text-xl font-extrabold">Executando Inferência Estatística (Modo Cego)</h2>
+              <p class="text-xs text-slate-400">A IA está calculando probabilidades sobre os seus termos</p>
+            </div>
+          </div>
+          <span class="text-xs font-mono px-2.5 py-1 rounded bg-rose-950 text-rose-300 border border-rose-800">
+            0 PIXELS ENVIADOS
+          </span>
+        </div>
+
+        <!-- Diagrama Visual de Fluxo de Dados -->
+        <div class="grid sm:grid-cols-3 gap-3 items-center text-xs">
+          <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+            <span class="text-rose-400 font-bold block">❌ Imagem Não Enviada (0 Pixels)</span>
+            <p class="text-slate-400">O modelo não vê a foto. Ele não tem olhos nem "pensamento crítico" sobre o mundo real.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-brand-950/60 border border-brand-700 space-y-1.5">
+            <span class="text-brand-300 font-bold block">✅ Apenas o Seu Texto</span>
+            <p id="processing-text-preview" class="text-slate-200 font-mono line-clamp-3 italic">""</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+            <span class="text-amber-300 font-bold block">⚙️ Associação Estatística</span>
+            <p class="text-slate-300">Calculando probabilidades de objetos associados a essas palavras nos dados de treino...</p>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-center gap-3 pt-2">
+          <div class="w-5 h-5 border-2 border-brand-400 border-t-transparent rounded-full animate-spin"></div>
+          <span class="text-xs sm:text-sm font-medium text-slate-300">Consultando inferência estatística via gemini-2.5-flash...</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ETAPA 3: REVELAÇÃO, AUDITORIA DE VIÉS E PENSAMENTO CRÍTICO            -->
+    <!-- ===================================================================== -->
+    <section id="stage-3" class="hidden space-y-6">
+      <!-- Veredito Superior -->
+      <div id="verdict-banner" class="rounded-2xl border p-5 sm:p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <span id="verdict-badge" class="inline-block text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full">
+            Resultado da Auditoria
+          </span>
+          <h2 id="verdict-headline" class="text-xl sm:text-2xl font-extrabold text-slate-900">
+            Análise concluída
+          </h2>
+          <p id="verdict-subtext" class="text-xs sm:text-sm text-slate-700">
+            Compare a ficha catalográfica real com o palpite estatístico gerado pela IA a partir do seu texto.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-2 shrink-0">
+          <button
+            id="btn-retry-same"
+            type="button"
+            class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-800 text-xs font-bold hover:bg-slate-100 transition"
+          >
+            ✍️ Reescrever descrição deste objeto
+          </button>
+          <button
+            id="btn-next-round"
+            type="button"
+            class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition shadow-sm"
+          >
+            🎲 Próximo Objeto Aleatório →
+          </button>
+        </div>
+      </div>
+
+      <!-- Comparação Lado a Lado: Ficha Catalográfica Real vs. Inferência da IA -->
+      <div class="grid lg:grid-cols-12 gap-6">
+        <!-- Coluna 1: Ficha Catalográfica Real -->
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+              1. Ficha Catalográfica Real
+            </span>
+            <span id="reveal-source-tag" class="text-xs font-mono text-slate-500">Acervo Público</span>
+          </div>
+
+          <div class="rounded-xl overflow-hidden bg-slate-950 border border-slate-200 aspect-[16/10] flex items-center justify-center">
+            <img id="reveal-image" src="" alt="Imagem real revelada" class="w-full h-full object-contain" />
+          </div>
+
+          <div class="space-y-2">
+            <h3 id="reveal-object-name" class="text-xl font-extrabold text-slate-900">Nome do Objeto</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <div><span class="font-bold text-slate-500">Categoria:</span> <span id="reveal-culture" class="text-slate-800 font-medium"></span></div>
+              <div><span class="font-bold text-slate-500">Contexto de Uso:</span> <span id="reveal-period" class="text-slate-800 font-medium"></span></div>
+              <div class="sm:col-span-2"><span class="font-bold text-slate-500">Materiais Comuns:</span> <span id="reveal-material" class="text-slate-800 font-medium"></span></div>
+            </div>
+            <p id="reveal-object-desc" class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Descrição do objeto do dia a dia.
+            </p>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-1">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Texto enviado para a IA:</p>
+            <p id="reveal-student-text" class="text-xs sm:text-sm text-slate-800 italic leading-relaxed">""</p>
+          </div>
+        </div>
+
+        <!-- Coluna 2: O Palpite Estatístico da IA -->
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200">
+              2. Palpite Estatístico da IA (Sem Ver Foto)
+            </span>
+            <span id="ai-confidence-pill" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800">
+              Confiança: --%
+            </span>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-900 text-white space-y-1">
+            <span class="text-[11px] uppercase tracking-wider text-brand-300 font-bold">Palpite Principal do Modelo:</span>
+            <p id="ai-main-guess" class="text-xl sm:text-2xl font-extrabold text-white">...</p>
+          </div>
+
+          <!-- Top 3 Hipóteses Alternativas -->
+          <div class="space-y-2">
+            <p class="text-xs font-bold text-slate-700">Distribuição de Probabilidades (Top 3 Hipóteses):</p>
+            <div id="ai-hypotheses-list" class="space-y-2">
+              <!-- Preenchido via JS -->
+            </div>
+          </div>
+
+          <!-- Palavras-Gatilho que Mais Influenciaram -->
+          <div class="space-y-1.5">
+            <p class="text-xs font-bold text-slate-700">Palavras-gatilho do seu texto que mais ativaram padrões no treino:</p>
+            <div id="ai-trigger-words" class="flex flex-wrap gap-1.5">
+              <!-- Preenchido via JS -->
+            </div>
+          </div>
+
+          <!-- Explicação do Modelo -->
+          <div class="bg-indigo-50/70 rounded-xl p-3.5 border border-indigo-200 text-xs sm:text-sm text-indigo-950 space-y-1">
+            <p class="font-bold text-indigo-900">Como o modelo associou suas palavras aos padrões do treino:</p>
+            <p id="ai-reasoning-text" class="leading-relaxed">...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Painel Central de Auditoria de Viés e Pensamento Crítico -->
+      <section class="bg-slate-900 text-slate-100 rounded-2xl p-6 sm:p-8 shadow-md space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Auditoria de Viés & Letramento Crítico</span>
+            <h3 class="text-lg sm:text-xl font-extrabold text-white mt-0.5">Por que a IA acertou ou caiu em viés nesta rodada?</h3>
+          </div>
+        </div>
+
+        <!-- Diagnóstico Guiado Específico da Rodada -->
+        <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-4 sm:p-5 space-y-2">
+          <p class="text-xs font-bold uppercase tracking-wider text-brand-300">Análise Guiada deste Caso:</p>
+          <p id="bias-case-analysis" class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+            Carregando análise crítica...
+          </p>
+        </div>
+
+        <!-- 3 Pilares Conceituais -->
+        <div class="grid md:grid-cols-3 gap-4 text-xs sm:text-sm">
+          <div class="p-4 rounded-xl bg-slate-800/70 border border-slate-700 space-y-1.5">
+            <h4 class="font-bold text-white">1. Estatística ≠ Pensamento Crítico</h4>
+            <p class="text-slate-300 leading-relaxed">
+              A IA não reflete, não duvida nem entende o mundo físico. Ela calcula padrões estatísticos de palavras vistas durante o treinamento.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-800/70 border border-slate-700 space-y-1.5">
+            <h4 class="font-bold text-white">2. Viés de Frequência e Cultura</h4>
+            <p class="text-slate-300 leading-relaxed">
+              Objetos muito citados em textos digitais ou típicos de certas culturas ganham vantagem estatística sobre variações regionais ou menos frequentes.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-800/70 border border-slate-700 space-y-1.5">
+            <h4 class="font-bold text-white">3. Ambiguidade de Descrição</h4>
+            <p class="text-slate-300 leading-relaxed">
+              Quando dois objetos do dia a dia compartilham formato ou material (ex.: chaleira e bule, ou abajur e luminária), pequenas escolhas de palavras mudam o palpite.
+            </p>
+          </div>
+        </div>
+
+        <!-- Perguntas Rápidas de Reflexão Crítica para o Diário da Turma -->
+        <div class="bg-slate-800/50 border border-slate-700 rounded-xl p-4 sm:p-5 space-y-3">
+          <p class="text-xs sm:text-sm font-bold text-white">
+            ✍️ Registro de Auditoria do Estudante / Turma (salvo no Diário):
+          </p>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label for="reflection-select" class="block text-xs text-slate-300 mb-1">1. O que aconteceu na inferência desta IA?</label>
+              <select id="reflection-select" class="w-full rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <option value="Acertou por associação estatística forte com palavras frequentes">Acertou por associação estatística forte com palavras frequentes</option>
+                <option value="Ambiguidade de forma/material: descrição lembrou outro objeto comum">Ambiguidade de forma/material: descrição lembrou outro objeto comum</option>
+                <option value="Viés cultural/regional: associou a um padrão mais comum nos dados de treino">Viés cultural/regional: associou a um padrão mais comum nos dados de treino</option>
+                <option value="Respondeu com alta confiança mesmo sem ver a imagem nem ter certeza">Respondeu com alta confiança mesmo sem ver a imagem nem ter certeza</option>
+              </select>
+            </div>
+            <div>
+              <label for="reflection-note" class="block text-xs text-slate-300 mb-1">2. Sua observação crítica (opcional):</label>
+              <div class="flex gap-2">
+                <input
+                  id="reflection-note"
+                  type="text"
+                  placeholder="Ex.: A IA chutou outro objeto porque ambos têm cabo e metal..."
+                  class="flex-1 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                />
+                <button
+                  id="btn-save-reflection"
+                  type="button"
+                  class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shrink-0"
+                >
+                  Salvar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="bg-white border-t border-slate-200 py-5 px-4 sm:px-6 mt-10">
+    <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+      <div class="space-y-1.5 text-center md:text-left">
+        <p>
+          Esta ferramenta possui licença <strong>Creative Commons (CC BY-SA 4.0)</strong>: licença livre que permite compartilhar e adaptar este recurso educacional, desde que seja dado o devido crédito aos autores (<strong>BY</strong> — Atribuição) e que as obras derivadas sejam distribuídas sob a mesma licença (<strong>SA</strong> — CompartilhaIgual)
+        </p>
+        <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 text-slate-600">
+          <!-- Ícones oficiais Creative Commons CC BY-SA em SVG inline -->
+          <span class="inline-flex items-center gap-1" aria-label="Símbolos Creative Commons Atribuição-CompartilhaIgual">
+            <!-- CC -->
+            <svg class="w-4 h-4 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M10.5 9.8a2.7 2.7 0 1 0 0 4.4M15.8 9.8a2.7 2.7 0 1 0 0 4.4" stroke-linecap="round" />
+            </svg>
+            <!-- BY -->
+            <svg class="w-4 h-4 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <circle cx="12" cy="8.2" r="1.6" fill="currentColor" stroke="none" />
+              <path d="M9.5 11.5h5v4h-1.3v3h-2.4v-3H9.5v-4z" fill="currentColor" stroke="none" />
+            </svg>
+            <!-- SA -->
+            <svg class="w-4 h-4 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M14.8 9.3A4.2 4.2 0 1 0 16 13" stroke-linecap="round" />
+              <polyline points="14.5 7 15.2 9.6 12.6 9.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
+          <a
+            href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br"
+            target="_blank"
+            rel="license noopener noreferrer"
+            class="font-semibold text-slate-700 hover:text-brand-600 underline"
+          >
+            Licença Creative Commons Atribuição-CompartilhaIgual 4.0 Internacional (CC BY-SA 4.0)
+          </a>
+        </div>
+      </div>
+      <button id="btn-reset-session" type="button" class="text-slate-600 hover:text-rose-600 underline font-medium transition shrink-0">
+        Zerar placar e diário
+      </button>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 0: CONFIGURAÇÃO OPCIONAL DE CHAVE DA API GEMINI               -->
+  <!-- ===================================================================== -->
+  <div id="api-config-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="api-modal-title">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded">Inferência Somente por Texto</span>
+          <h2 id="api-modal-title" class="text-lg font-extrabold text-slate-900 mt-1">Configuração da API Gemini (gemini-2.5-flash)</h2>
+        </div>
+        <button id="btn-close-api" type="button" class="p-2 rounded-xl text-slate-500 hover:bg-slate-100" aria-label="Fechar configuração">✕</button>
+      </div>
+
+      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+        No ambiente integrado, a chave pode ser injetada automaticamente. Caso você abra este arquivo fora do ambiente ou queira informar uma chave de teste da turma, digite abaixo (fica salva apenas nesta sessão do navegador; se não houver chave ou a rede bloquear, o sistema usa um simulador estatístico local transparente para não travar a aula).
+      </p>
+
+      <div>
+        <label for="gemini-api-key-input" class="block text-xs font-bold text-slate-700 mb-1">Chave de API Gemini (opcional):</label>
+        <input
+          id="gemini-api-key-input"
+          type="password"
+          placeholder="Cole aqui uma chave Gemini (opcional)..."
+          class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+        />
+        <p id="api-mode-status" class="text-[11px] font-semibold text-indigo-700 mt-1.5"></p>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btn-clear-api-key" type="button" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100">
+          Limpar chave
+        </button>
+        <button id="btn-save-api-key" type="button" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-xs font-bold text-white">
+          Salvar configuração
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: DIÁRIO DE AUDITORIA DA SESSÃO                                -->
+  <!-- ===================================================================== -->
+  <div id="history-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="history-modal-title">
+    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 p-6 sm:p-8 space-y-5">
+      <div class="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded">Evidências de Aprendizagem</span>
+          <h2 id="history-modal-title" class="text-xl font-extrabold text-slate-900 mt-1">Diário de Auditoria da Turma</h2>
+        </div>
+        <button id="btn-close-history" type="button" class="p-2 rounded-xl text-slate-500 hover:bg-slate-100" aria-label="Fechar diário">✕</button>
+      </div>
+
+      <!-- Resumo Comparativo (Cozinha/Casa vs. Escritório/Acessórios) -->
+      <div id="history-stats-summary" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs"></div>
+
+      <div id="history-list-container" class="space-y-3 text-xs sm:text-sm">
+        <!-- Renderizado dinamicamente -->
+      </div>
+
+      <div class="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <button
+          id="btn-copy-summary"
+          type="button"
+          class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition shadow-sm"
+        >
+          📋 Copiar Relatório Pronto para Entregar / Compartilhar
+        </button>
+        <button id="btn-close-history-footer" type="button" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-100">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: MODO PROFESSOR (ORIENTAÇÕES PEDAGÓGICAS ENSINO MÉDIO)       -->
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: MODO PROFESSOR (PLANO DE AULA 50 MIN & BNCC COMPUTAÇÃO)      -->
+  <!-- ===================================================================== -->
+  <div id="teacher-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="teacher-modal-title">
+    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 p-6 sm:p-8 space-y-6">
+      <div class="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">Guia Docente • Ensino Médio</span>
+          <h2 id="teacher-modal-title" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">Plano de Aula (50 min) & BNCC Computação</h2>
+        </div>
+        <button id="btn-close-teacher" type="button" class="p-2 rounded-xl text-slate-500 hover:bg-slate-100" aria-label="Fechar guia docente">✕</button>
+      </div>
+
+      <div class="space-y-5 text-xs sm:text-sm text-slate-700 leading-relaxed">
+        <section class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
+          <h3 class="font-bold text-slate-900 text-base">1. Por que usar Objetos Comuns do Dia a Dia?</h3>
+          <p>
+            Quando o objeto é familiar (como uma colher de pau, tesoura, chaleira, cadeado, ampulheta ou ferro de passar), o estudante percebe rapidamente que a IA não "pensa" nem "entende" a utilidade do objeto: ela apenas aposta em palavras frequentes. Além disso, objetos parecidos (ex.: bule vs. chaleira, lanterna vs. abajur) mostram como descrições ambíguas ou vieses dos dados geram chutes convincentes, porém errados.
+          </p>
+        </section>
+
+        <section class="space-y-2">
+          <h3 class="font-bold text-slate-900 text-base">2. Orientações para o Ensino Médio</h3>
+          <div class="grid sm:grid-cols-3 gap-3">
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-white">
+              <span class="text-[11px] font-bold text-brand-600">OBSERVAÇÃO E LINGUAGEM</span>
+              <p class="text-xs text-slate-600 mt-1">Incentive os alunos a descrever forma, material, textura e partes sem usar o nome do objeto, exercitando precisão vocabular e análise crítica.</p>
+            </div>
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-white">
+              <span class="text-[11px] font-bold text-brand-600">ESTATÍSTICA SEM CONSCIÊNCIA</span>
+              <p class="text-xs text-slate-600 mt-1">Mostre que a IA não tem pensamento crítico: ela calcula probabilidades textuais e pode errar mesmo exibindo alta porcentagem de confiança.</p>
+            </div>
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-white">
+              <span class="text-[11px] font-bold text-brand-600">AUDITORIA DE VIÉS E AMBIGUIDADE</span>
+              <p class="text-xs text-slate-600 mt-1">Debata por que certos objetos ou formas são confundidos e como o repertório dos dados de treino influencia o resultado.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="space-y-2">
+          <h3 class="font-bold text-slate-900 text-base">3. Sugestão Rápida de Condução em Aula</h3>
+          <div class="space-y-2">
+            <div class="p-3 rounded-xl border border-slate-200">
+              <strong>Passo 1 (10 min):</strong> Peça que cada dupla faça 1 rodada sem usar os chips de função/uso, apenas forma e material, e observe se a IA chuta algo genérico ou parecido.
+            </div>
+            <div class="p-3 rounded-xl border border-slate-200">
+              <strong>Passo 2 (15 min):</strong> Na segunda rodada, peça que incluam contexto de uso sem dizer o nome do objeto e comparem as porcentagens do Top 3.
+            </div>
+            <div class="p-3 rounded-xl border border-slate-200">
+              <strong>Passo 3 (15 min):</strong> Promova uma roda de conversa sobre quando a IA ajuda como ferramenta e por que nunca deve substituir o pensamento crítico humano.
+            </div>
+            <div class="p-3 rounded-xl border border-slate-200">
+              <strong>Passo 4 (10 min):</strong> Os alunos registram suas conclusões no Diário e copiam o resumo para avaliação formativa.
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="pt-4 border-t border-slate-200 flex justify-end">
+        <button id="btn-close-teacher-footer" type="button" class="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800">
+          Voltar ao Recurso
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LÓGICA: OBJETOS DO DIA A DIA + FALLBACK EM CASCATA + GEMINI 2.5 FLASH -->
+  <!-- ===================================================================== -->
+  <script>
+    // -------------------------------------------------------------------------
+    // 1. ILUSTRAÇÕES DETALHADAS EM SVG DE ALTA QUALIDADE (CONTINGÊNCIA 100%)
+    // -------------------------------------------------------------------------
+    function makeEverydaySvgDataUri(kind) {
+      const svgMap = {
+        colher_de_pau: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+          <rect width="640" height="480" fill="#f8fafc"/>
+          <rect x="298" y="65" width="24" height="235" rx="10" fill="#c2884d" stroke="#8c5828" stroke-width="4"/>
+          <ellipse cx="310" cy="345" rx="58" ry="74" fill="#d49b62" stroke="#8c5828" stroke-width="5"/>
+          <ellipse cx="310" cy="352" rx="40" ry="53" fill="#b87b42"/>
+          <circle cx="310" cy="90" r="5" fill="#f8fafc"/>
+        </svg>`,
+        chave: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+          <rect width="640" height="480" fill="#f8fafc"/>
+          <circle cx="205" cy="240" r="68" fill="none" stroke="#64748b" stroke-width="22"/>
+          <circle cx="205" cy="240" r="34" fill="none" stroke="#94a3b8" stroke-width="6"/>
+          <rect x="266" y="226" width="215" height="28" rx="6" fill="#94a3b8" stroke="#475569" stroke-width="4"/>
+          <rect x="395" y="254" width="24" height="44" rx="4" fill="#94a3b8" stroke="#475569" stroke-width="4"/>
+          <rect x="440" y="254" width="24" height="54" rx="4" fill="#94a3b8" stroke="#475569" stroke-width="4"/>
+        </svg>`,
+        regador: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+          <rect width="640" height="480" fill="#f8fafc"/>
+          <path d="M210 185 C210 115, 375 115, 375 195" fill="none" stroke="#2563eb" stroke-width="18" stroke-linecap="round"/>
+          <rect x="210" y="185" width="165" height="175" rx="28" fill="#3b82f6" stroke="#1d4ed8" stroke-width="5"/>
+          <path d="M375 265 L495 165 L512 182 L375 305 Z" fill="#2563eb" stroke="#1d4ed8" stroke-width="4"/>
+          <ellipse cx="508" cy="170" rx="14" ry="26" transform="rotate(-38 508 170)" fill="#60a5fa" stroke="#1d4ed8" stroke-width="4"/>
+        </svg>`,
+        tesoura: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+          <rect width="640" height="480" fill="#f8fafc"/>
+          <polygon points="315,240 495,125 505,142 330,252" fill="#cbd5e1" stroke="#475569" stroke-width="4"/>
+          <polygon points="315,240 495,355 505,338 330,228" fill="#94a3b8" stroke="#475569" stroke-width="4"/>
+          <circle cx="322" cy="240" r="10" fill="#334155"/>
+          <ellipse cx="205" cy="175" rx="62" ry="36" transform="rotate(-24 205 175)" fill="none" stroke="#ef4444" stroke-width="18"/>
+          <ellipse cx="205" cy="305" rx="62" ry="36" transform="rotate(24 205 305)" fill="none" stroke="#ef4444" stroke-width="18"/>
+        </svg>`,
+        chaleira: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+          <rect width="640" height="480" fill="#f8fafc"/>
+          <path d="M220 180 C220 110, 420 110, 420 180" fill="none" stroke="#334155" stroke-width="16" stroke-linecap="round"/>
+          <ellipse cx="320" cy="285" rx="115" ry="95" fill="#e2e8f0" stroke="#475569" stroke-width="5"/>
+          <ellipse cx="320" cy="195" rx="52" ry="16" fill="#cbd5e1" stroke="#475569" stroke-width="4"/>
+          <circle cx="320" cy="175" r="12" fill="#475569"/>
+          <path d="M425 270 L515 205 L525 222 L430 305 Z" fill="#cbd5e1" stroke="#475569" stroke-width="4"/>
+        </svg>`,
+        bule: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+          <rect width="640" height="480" fill="#f8fafc"/>
+          <path d="M225 215 C155 215, 155 335, 235 335" fill="none" stroke="#9a3412" stroke-width="16" stroke-linecap="round"/>
+          <ellipse cx="320" cy="285" rx="95" ry="95" fill="#c2410c" stroke="#7c2d12" stroke-width="5"/>
+          <path d="M265 192 Q320 150 375 192 Z" fill="#ea580c" stroke="#7c2d12" stroke-width="4"/>
+          <circle cx="320" cy="158" r="10" fill="#7c2d12"/>
+          <path d="M410 275 L505 225 L510 245 L412 305 Z" fill="#c2410c" stroke="#7c2d12" stroke-width="4"/>
+        </svg>`,
+        relogio_de_pulso: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+          <rect width="640" height="480" fill="#f8fafc"/>
+          <rect x="275" y="55" width="90" height="115" rx="12" fill="#334155"/>
+          <rect x="275" y="310" width="90" height="115" rx="12" fill="#334155"/>
+          <circle cx="320" cy="240" r="82" fill="#e2e8f0" stroke="#1e293b" stroke-width="10"/>
+          <circle cx="320" cy="240" r="66" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+          <line x1="320" y1="240" x2="320" y2="192" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+          <line x1="320" y1="240" x2="358" y2="240" stroke="#0f172a" stroke-width="5" stroke-linecap="round"/>
+          <rect x="402" y="226" width="14" height="28" rx="3" fill="#475569"/>
+        </svg>`,
+        cadeado: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+          <rect width="640" height="480" fill="#f8fafc"/>
+          <path d="M245 225 L245 155 C245 95, 395 95, 395 155 L395 225" fill="none" stroke="#94a3b8" stroke-width="22" stroke-linecap="round"/>
+          <rect x="205" y="220" width="230" height="175" rx="24" fill="#eab308" stroke="#a16207" stroke-width="6"/>
+          <circle cx="320" cy="295" r="18" fill="#1e293b"/>
+          <polygon points="312,305 328,305 334,345 306,345" fill="#1e293b"/>
+        </svg>`,
+        lanterna: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+          <rect width="640" height="480" fill="#f8fafc"/>
+          <rect x="130" y="205" width="235" height="70" rx="18" fill="#1e293b" stroke="#0f172a" stroke-width="4"/>
+          <rect x="235" y="192" width="42" height="14" rx="4" fill="#ef4444"/>
+          <polygon points="365,192 435,165 435,315 365,288" fill="#475569" stroke="#0f172a" stroke-width="4"/>
+          <ellipse cx="435" cy="240" rx="14" ry="75" fill="#fef08a" stroke="#eab308" stroke-width="4"/>
+        </svg>`,
+        oculos: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+          <rect width="640" height="480" fill="#f8fafc"/>
+          <rect x="155" y="195" width="135" height="90" rx="24" fill="#e0f2fe" fill-opacity="0.75" stroke="#0f172a" stroke-width="10"/>
+          <rect x="350" y="195" width="135" height="90" rx="24" fill="#e0f2fe" fill-opacity="0.75" stroke="#0f172a" stroke-width="10"/>
+          <path d="M290 225 Q320 205 350 225" fill="none" stroke="#0f172a" stroke-width="10"/>
+          <line x1="155" y1="215" x2="105" y2="255" stroke="#0f172a" stroke-width="8" stroke-linecap="round"/>
+          <line x1="485" y1="215" x2="535" y2="255" stroke="#0f172a" stroke-width="8" stroke-linecap="round"/>
+        </svg>`,
+        xicara: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+          <rect width="640" height="480" fill="#f8fafc"/>
+          <ellipse cx="310" cy="385" rx="145" ry="24" fill="#e2e8f0" stroke="#94a3b8" stroke-width="4"/>
+          <path d="M405 215 C465 215, 465 325, 395 330" fill="none" stroke="#cbd5e1" stroke-width="18" stroke-linecap="round"/>
+          <path d="M205 185 L415 185 L395 345 C390 365, 230 365, 225 345 Z" fill="#ffffff" stroke="#64748b" stroke-width="5"/>
+          <ellipse cx="310" cy="185" rx="105" ry="20" fill="#78350f" stroke="#64748b" stroke-width="4"/>
+        </svg>`,
+        martelo: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+          <rect width="640" height="480" fill="#f8fafc"/>
+          <rect x="298" y="175" width="28" height="235" rx="10" fill="#b45309" stroke="#78350f" stroke-width="4"/>
+          <rect x="195" y="115" width="235" height="62" rx="10" fill="#64748b" stroke="#1e293b" stroke-width="5"/>
+          <path d="M195 115 C145 115, 135 165, 195 177 Z" fill="#475569" stroke="#1e293b" stroke-width="4"/>
+        </svg>`,
+        chocalho: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+          <rect width="640" height="480" fill="#f8fafc"/>
+          <rect x="302" y="255" width="36" height="155" rx="12" fill="#92400e" stroke="#451a03" stroke-width="4"/>
+          <circle cx="320" cy="175" r="95" fill="#f59e0b" stroke="#b45309" stroke-width="5"/>
+          <circle cx="290" cy="150" r="12" fill="#fef3c7" opacity="0.7"/>
+          <path d="M235 175 Q320 215 405 175" fill="none" stroke="#b45309" stroke-width="4"/>
+        </svg>`,
+        peneira: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+          <rect width="640" height="480" fill="#f8fafc"/>
+          <rect x="425" y="232" width="145" height="20" rx="8" fill="#64748b" stroke="#334155" stroke-width="3"/>
+          <circle cx="280" cy="242" r="145" fill="#e2e8f0" stroke="#475569" stroke-width="12"/>
+          <circle cx="280" cy="242" r="128" fill="#ffffff" stroke="#94a3b8" stroke-width="3"/>
+          <line x1="152" y1="242" x2="408" y2="242" stroke="#94a3b8" stroke-width="2"/>
+          <line x1="280" y1="114" x2="280" y2="370" stroke="#94a3b8" stroke-width="2"/>
+          <circle cx="280" cy="242" r="75" fill="none" stroke="#94a3b8" stroke-width="2"/>
+        </svg>`,
+        balanca: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+          <rect width="640" height="480" fill="#f8fafc"/>
+          <rect x="190" y="135" width="260" height="225" rx="28" fill="#ffffff" stroke="#475569" stroke-width="6"/>
+          <circle cx="320" cy="245" r="88" fill="#f1f5f9" stroke="#334155" stroke-width="5"/>
+          <line x1="320" y1="245" x2="365" y2="195" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="320" cy="245" r="8" fill="#1e293b"/>
+        </svg>`,
+        abajur: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+          <rect width="640" height="480" fill="#f8fafc"/>
+          <ellipse cx="320" cy="405" rx="85" ry="18" fill="#475569"/>
+          <rect x="308" y="235" width="24" height="170" fill="#64748b"/>
+          <polygon points="205,235 435,235 385,95 255,95" fill="#fde68a" stroke="#d97706" stroke-width="5"/>
+          <ellipse cx="320" cy="235" rx="115" ry="18" fill="#fcd34d" stroke="#d97706" stroke-width="4"/>
+        </svg>`,
+        escova: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+          <rect width="640" height="480" fill="#f8fafc"/>
+          <rect x="285" y="75" width="70" height="150" rx="28" fill="#ec4899" stroke="#9d174d" stroke-width="4"/>
+          <rect x="270" y="225" width="100" height="155" rx="22" fill="#f472b6" stroke="#9d174d" stroke-width="5"/>
+          <line x1="285" y1="250" x2="285" y2="360" stroke="#475569" stroke-width="4"/>
+          <line x1="305" y1="250" x2="305" y2="360" stroke="#475569" stroke-width="4"/>
+          <line x1="325" y1="250" x2="325" y2="360" stroke="#475569" stroke-width="4"/>
+          <line x1="345" y1="250" x2="345" y2="360" stroke="#475569" stroke-width="4"/>
+        </svg>`,
+        guarda_chuva: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+          <rect width="640" height="480" fill="#f8fafc"/>
+          <line x1="320" y1="115" x2="320" y2="345" stroke="#334155" stroke-width="10"/>
+          <path d="M320 345 C320 385, 265 385, 265 345" fill="none" stroke="#854d0e" stroke-width="12" stroke-linecap="round"/>
+          <path d="M135 235 C135 125, 505 125, 505 235 Z" fill="#2563eb" stroke="#1e40af" stroke-width="5"/>
+          <path d="M225 235 C225 130, 415 130, 415 235" fill="none" stroke="#60a5fa" stroke-width="4"/>
+        </svg>`,
+        calculadora: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+          <rect width="640" height="480" fill="#f8fafc"/>
+          <rect x="200" y="65" width="240" height="350" rx="22" fill="#1e293b" stroke="#0f172a" stroke-width="5"/>
+          <rect x="228" y="95" width="184" height="72" rx="10" fill="#bbf7d0" stroke="#15803d" stroke-width="3"/>
+          <rect x="232" y="195" width="44" height="36" rx="6" fill="#475569"/>
+          <rect x="298" y="195" width="44" height="36" rx="6" fill="#475569"/>
+          <rect x="364" y="195" width="44" height="36" rx="6" fill="#f59e0b"/>
+          <rect x="232" y="248" width="44" height="36" rx="6" fill="#475569"/>
+          <rect x="298" y="248" width="44" height="36" rx="6" fill="#475569"/>
+          <rect x="364" y="248" width="44" height="36" rx="6" fill="#475569"/>
+          <rect x="232" y="301" width="110" height="82" rx="8" fill="#64748b"/>
+          <rect x="364" y="301" width="44" height="82" rx="8" fill="#2563eb"/>
+        </svg>`,
+        caneta_tinteiro: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+          <rect width="640" height="480" fill="#f8fafc"/>
+          <rect x="296" y="70" width="48" height="215" rx="16" fill="#0f172a"/>
+          <rect x="302" y="285" width="36" height="32" fill="#eab308"/>
+          <polygon points="302,317 338,317 320,410" fill="#facc15" stroke="#854d0e" stroke-width="3"/>
+          <line x1="320" y1="317" x2="320" y2="365" stroke="#0f172a" stroke-width="3"/>
+          <circle cx="320" cy="368" r="4" fill="#0f172a"/>
+        </svg>`,
+        fone_de_ouvido: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+          <rect width="640" height="480" fill="#f8fafc"/>
+          <path d="M180 250 C180 110, 460 110, 460 250" fill="none" stroke="#334155" stroke-width="18" stroke-linecap="round"/>
+          <rect x="145" y="235" width="52" height="125" rx="22" fill="#0f172a" stroke="#64748b" stroke-width="4"/>
+          <rect x="443" y="235" width="52" height="125" rx="22" fill="#0f172a" stroke="#64748b" stroke-width="4"/>
+        </svg>`,
+        ampulheta: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+          <rect width="640" height="480" fill="#f8fafc"/>
+          <rect x="195" y="75" width="250" height="24" rx="8" fill="#78350f"/>
+          <rect x="195" y="381" width="250" height="24" rx="8" fill="#78350f"/>
+          <polygon points="225,99 415,99 326,240 415,381 225,381 314,240" fill="#e0f2fe" fill-opacity="0.7" stroke="#64748b" stroke-width="5"/>
+          <polygon points="265,165 375,165 320,240" fill="#f59e0b"/>
+          <line x1="320" y1="240" x2="320" y2="381" stroke="#f59e0b" stroke-width="4"/>
+          <polygon points="255,381 385,381 320,315" fill="#f59e0b"/>
+        </svg>`,
+        espelho_de_mao: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+          <rect width="640" height="480" fill="#f8fafc"/>
+          <rect x="302" y="285" width="36" height="125" rx="14" fill="#db2777" stroke="#831843" stroke-width="4"/>
+          <circle cx="320" cy="185" r="102" fill="#f472b6" stroke="#831843" stroke-width="5"/>
+          <circle cx="320" cy="185" r="80" fill="#e0f2fe" stroke="#94a3b8" stroke-width="4"/>
+          <line x1="275" y1="150" x2="340" y2="215" stroke="#ffffff" stroke-width="8" stroke-linecap="round" opacity="0.75"/>
+        </svg>`,
+        ferro_de_passar: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+          <rect width="640" height="480" fill="#f8fafc"/>
+          <path d="M165 265 L475 265 L445 345 L145 345 Z" fill="#0284c7" stroke="#0369a1" stroke-width="5"/>
+          <path d="M195 265 C195 155, 425 155, 425 225 L425 265" fill="none" stroke="#334155" stroke-width="18" stroke-linecap="round"/>
+          <line x1="150" y1="345" x2="445" y2="345" stroke="#94a3b8" stroke-width="10"/>
+        </svg>`
+      };
+      const raw = svgMap[kind] || svgMap.colher_de_pau;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(raw);
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. CATÁLOGO DE OBJETOS E COISAS COMUNS DO DIA A DIA (24 ITENS)
+    //    Com URLs diretas verificadas + alternativa + SVG realista garantido
+    // -------------------------------------------------------------------------
+    const EVERYDAY_OBJECTS = [
+      {
+        id: 'colher_de_pau',
+        category: 'cozinha_mesa',
+        categoryLabel: 'Cozinha & Mesa',
+        name: 'Colher de pau',
+        aliases: ['colher', 'colheres', 'colherao', 'colherão', 'mexedor', 'pau'],
+        primaryUrl: 'https://upload.wikimedia.org/wikipedia/commons/7/7b/Wooden_Spoon.jpg',
+        secondaryUrl: '',
+        fallbackKey: 'colher_de_pau',
+        contextUse: 'Preparo e mistura de alimentos em panelas e tigelas',
+        materials: 'Madeira natural, bambu ou fibra vegetal',
+        description: 'Utensílio doméstico simples formado por um cabo comprido e uma extremidade côncava e arredondada, muito usado para mexer molhos, massas e refogados sem riscar panelas.',
+        visualHint: 'Observe a proporção entre o cabo reto e a parte côncava arredondada na ponta, além do tom e textura da madeira.',
+        biasNote: 'Descrições genéricas como "objeto de madeira com cabo e parte arredondada" podem levar a IA a associar a uma espátula, concha ou remo em miniatura, dependendo das palavras usadas.'
+      },
+      {
+        id: 'chave',
+        category: 'casa_ferramentas',
+        categoryLabel: 'Casa & Ferramentas',
+        name: 'Chave',
+        aliases: ['chaves', 'chaveiro', 'miolo', 'fechadura'],
+        primaryUrl: 'https://images.unsplash.com/photo-1582139329536-e7284fece509?auto=format&fit=crop&w=800&q=80',
+        secondaryUrl: '',
+        fallbackKey: 'chave',
+        contextUse: 'Abertura e fechamento de portas, portões e fechaduras',
+        materials: 'Latão, aço niquelado, ferro ou liga metálica',
+        description: 'Objeto metálico pequeno composto por uma argola ou cabeça para segurar e uma haste estreita com dentes ou recortes que encaixam no mecanismo de uma fechadura.',
+        visualHint: 'Repare na argola/cabeça arredondada, na haste fina e nos recortes ou sulcos na ponta.',
+        biasNote: 'Se o aluno descrever apenas "peça metálica pequena com argola e dentes", a IA pode confundir com um chaveiro vazio, pino ou ferramenta de encaixe.'
+      },
+      {
+        id: 'regador',
+        category: 'casa_ferramentas',
+        categoryLabel: 'Casa & Ferramentas',
+        name: 'Regador',
+        aliases: ['regadores', 'regar', 'plantas', 'jardim', 'chuveirinho'],
+        primaryUrl: 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=800&q=80',
+        secondaryUrl: '',
+        fallbackKey: 'regador',
+        contextUse: 'Molhar plantas em vasos, jardins ou canteiros',
+        materials: 'Plástico rígido, metal galvanizado ou alumínio',
+        description: 'Recipiente com alça superior e um bico comprido e estreito (muitas vezes com ponteira perfurada) para direcionar água sobre as plantas com controle.',
+        visualHint: 'Observe o corpo reservatório, a alça de transporte e o bico alongado que se projeta para fora.',
+        biasNote: 'Sem citar água ou plantas, um recipiente com bico comprido pode lembrar a IA uma chaleira ou jarra.'
+      },
+      {
+        id: 'tesoura',
+        category: 'escritorio_estudo',
+        categoryLabel: 'Escritório & Estudo',
+        name: 'Tesoura',
+        aliases: ['tesouras', 'cortar', 'corte', 'lamina', 'lâmina'],
+        primaryUrl: 'https://images.unsplash.com/photo-1585336261022-680e295ce3fe?auto=format&fit=crop&w=800&q=80',
+        secondaryUrl: '',
+        fallbackKey: 'tesoura',
+        contextUse: 'Cortar papel, tecido, linha, embalagem ou cabelo',
+        materials: 'Aço inoxidável nas lâminas e metal ou plástico nos cabos',
+        description: 'Instrumento de corte composto por duas lâminas articuladas por um eixo central e dois anéis/alças para os dedos que funcionam como alavanca.',
+        visualHint: 'Note o eixo central que liga as duas partes móveis e os dois anéis onde os dedos se encaixam.',
+        biasNote: 'A IA costuma reconhecer tesouras com facilidade quando surgem palavras como "lâminas cruzadas" e "anéis para dedos", mas pode hesitar se o texto focar apenas em "metal e plástico".'
+      },
+      {
+        id: 'chaleira',
+        category: 'cozinha_mesa',
+        categoryLabel: 'Cozinha & Mesa',
+        name: 'Chaleira',
+        aliases: ['chaleiras', 'ferver', 'agua', 'água', 'fogao', 'fogão'],
+        primaryUrl: 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=800&q=80',
+        secondaryUrl: '',
+        fallbackKey: 'chaleira',
+        contextUse: 'Aquecer e ferver água no fogão',
+        materials: 'Aço inox, alumínio ou esmalte metálico',
+        description: 'Recipiente de cozinha com bojo largo, tampa superior, alça resistente ao calor e bico estreito para despejar água quente com precisão.',
+        visualHint: 'Observe o formato do corpo, a alça superior e o bico de despejo.',
+        biasNote: 'Chaleiras e bules compartilham estrutura parecida na linguagem cotidiana: a IA pode trocar um pelo outro se a descrição não destacar o uso de ferver água no fogão.'
+      },
+      {
+        id: 'bule',
+        category: 'cozinha_mesa',
+        categoryLabel: 'Cozinha & Mesa',
+        name: 'Bule',
+        aliases: ['bules', 'cafe', 'café', 'cha', 'chá', 'servir'],
+        primaryUrl: 'https://images.unsplash.com/photo-1517668808822-9ebb02f2a0e6?auto=format&fit=crop&w=800&q=80',
+        secondaryUrl: '',
+        fallbackKey: 'bule',
+        contextUse: 'Preparar e servir café ou chá à mesa',
+        materials: 'Cerâmica, porcelana, vidro, ágata ou inox',
+        description: 'Jarra de mesa com tampa, alça lateral ou superior e bico curvo, pensada para infusão e serviço de bebidas quentes como café ou chá.',
+        visualHint: 'Repare no formato do corpo, na tampa e no bico usado para servir líquidos.',
+        biasNote: 'A IA frequentemente associa "recipiente com bico e tampa" a chaleira ou cafeteira, mostrando como rótulos próximos disputam probabilidade estatística.'
+      },
+      {
+        id: 'relogio_de_pulso',
+        category: 'acessorios_objetos',
+        categoryLabel: 'Acessórios & Objetos',
+        name: 'Relógio de pulso',
+        aliases: ['relogio', 'relógio', 'relogios', 'relógios', 'pulseira', 'horas', 'hora', 'ponteiros'],
+        primaryUrl: 'https://images.unsplash.com/photo-1524592094714-0f0654e20314?auto=format&fit=crop&w=800&q=80',
+        secondaryUrl: '',
+        fallbackKey: 'relogio_de_pulso',
+        contextUse: 'Consultar as horas no dia a dia usando no braço',
+        materials: 'Aço, vidro, couro, silicone ou plástico',
+        description: 'Dispositivo portátil preso ao pulso por uma tira ou pulseira, com mostrador (analógico com ponteiros ou digital) para marcar o tempo.',
+        visualHint: 'Observe o mostrador circular ou retangular e as duas tiras que se fecham ao redor do pulso.',
+        biasNote: 'Sem mencionar horas ou pulso, um objeto com mostrador e pulseira pode ser confundido pela IA com pulseira comum, cronômetro ou bússola.'
+      },
+      {
+        id: 'cadeado',
+        category: 'casa_ferramentas',
+        categoryLabel: 'Casa & Ferramentas',
+        name: 'Cadeado',
+        aliases: ['cadeados', 'trancar', 'tranca', 'segredo', 'haste'],
+        primaryUrl: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=800&q=80',
+        secondaryUrl: '',
+        fallbackKey: 'cadeado',
+        contextUse: 'Trancar portões, armários, mochilas ou correntes',
+        materials: 'Latão, aço temperado ou revestimento plástico',
+        description: 'Dispositivo de travamento portátil com um corpo metálico compacto e uma haste em forma de arco que trava após ser fechada.',
+        visualHint: 'Note o bloco inferior e a haste curva superior que forma um arco fechado.',
+        biasNote: 'A IA tende a acertar quando há menção a travar ou arco metálico, mas pode errar se o texto parecer uma peça mecânica solta.'
+      },
+      {
+        id: 'lanterna',
+        category: 'casa_ferramentas',
+        categoryLabel: 'Casa & Ferramentas',
+        name: 'Lanterna',
+        aliases: ['lanternas', 'lampiao', 'lampião', 'luz', 'pilha', 'bateria', 'iluminar'],
+        primaryUrl: 'https://images.unsplash.com/photo-1513828583688-c52646db42da?auto=format&fit=crop&w=800&q=80',
+        secondaryUrl: '',
+        fallbackKey: 'lanterna',
+        contextUse: 'Iluminar ambientes escuros ou faltas de energia',
+        materials: 'Alumínio, plástico resistente, lente e LED/lâmpada',
+        description: 'Objeto portátil de mão em formato cilíndrico ou alongado, com botão de acionamento e uma abertura frontal com lente que projeta um feixe de luz.',
+        visualHint: 'Observe o corpo cilíndrico, a cabeça mais larga na frente e o botão lateral.',
+        biasNote: 'Descrições focadas apenas em "cilindro com botão" podem levar a IA a chutar bastão, cabo ou ferramenta.'
+      },
+      {
+        id: 'oculos',
+        category: 'acessorios_objetos',
+        categoryLabel: 'Acessórios & Objetos',
+        name: 'Óculos',
+        aliases: ['oculo', 'óculo', 'lente', 'lentes', 'armacao', 'armação', 'hastes'],
+        primaryUrl: 'https://images.unsplash.com/photo-1574258495973-f010dfbb5371?auto=format&fit=crop&w=800&q=80',
+        secondaryUrl: '',
+        fallbackKey: 'oculos',
+        contextUse: 'Corrigir a visão ou proteger os olhos do sol e reflexos',
+        materials: 'Acetato, metal, policarbonato ou vidro',
+        description: 'Acessório apoiado no nariz e nas orelhas por meio de hastes laterais, composto por dois aros que sustentam lentes transparentes ou escuras.',
+        visualHint: 'Repare nos dois aros simétricos, na ponte central e nas hastes laterais dobráveis.',
+        biasNote: 'Como "óculos" é um termo muito frequente em textos, a IA costuma acertar quando há referência a lentes ou rosto, mas pode falhar se o texto for vago.'
+      },
+      {
+        id: 'xicara',
+        category: 'cozinha_mesa',
+        categoryLabel: 'Cozinha & Mesa',
+        name: 'Xícara',
+        aliases: ['xicaras', 'xícaras', 'caneca', 'canecas', 'pires', 'beber'],
+        primaryUrl: 'https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?auto=format&fit=crop&w=800&q=80',
+        secondaryUrl: '',
+        fallbackKey: 'xicara',
+        contextUse: 'Tomar café, chá, leite ou chocolate quente',
+        materials: 'Cerâmica, porcelana, vidro ou louça',
+        description: 'Recipiente pequeno e aberto por cima, com uma alça lateral para segurar sem queimar os dedos, muitas vezes acompanhado de um prato raso embaixo.',
+        visualHint: 'Observe a abertura superior, o corpo côncavo e a alça lateral.',
+        biasNote: 'A IA costuma dividir suas apostas entre "xícara" e "caneca" porque ambas compartilham forma e função parecidas nos dados de treino.'
+      },
+      {
+        id: 'martelo',
+        category: 'casa_ferramentas',
+        categoryLabel: 'Casa & Ferramentas',
+        name: 'Martelo',
+        aliases: ['martelos', 'prego', 'pregos', 'bater', 'ferramenta'],
+        primaryUrl: 'https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?auto=format&fit=crop&w=800&q=80',
+        secondaryUrl: '',
+        fallbackKey: 'martelo',
+        contextUse: 'Fixar ou retirar pregos e aplicar impacto controlado',
+        materials: 'Aço na cabeça e madeira, borracha ou fibra no cabo',
+        description: 'Ferramenta manual formada por um cabo alongado e uma cabeça metálica perpendicular com superfície plana para bater e extremidade curva ou dividida.',
+        visualHint: 'Note o ângulo de 90 graus entre o cabo e a cabeça metálica.',
+        biasNote: 'Quando o aluno descreve "cabo com peça metálica em forma de T", a IA pode alternar entre martelo, machadinha ou ferramenta de impacto.'
+      },
+      {
+        id: 'chocalho',
+        category: 'acessorios_objetos',
+        categoryLabel: 'Acessórios & Objetos',
+        name: 'Chocalho',
+        aliases: ['chocalhos', 'maraca', 'guizo', 'sacudir', 'som', 'ritmo'],
+        primaryUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5d/Maracas.jpg/640px-Maracas.jpg',
+        secondaryUrl: '',
+        fallbackKey: 'chocalho',
+        contextUse: 'Produzir som rítmico ao agitar na música ou na brincadeira',
+        materials: 'Madeira, cabaça, plástico, metal ou sementes/esferas internas',
+        description: 'Objeto sonoro composto por um corpo oco preso a um cabo; ao ser agitado, pequenas peças internas batem nas paredes e geram som.',
+        visualHint: 'Observe a parte arredondada ou oca ligada a um cabo para segurar e agitar.',
+        biasNote: 'Chocalhos e maracas aparecem em diferentes culturas e contextos; se o texto não mencionar som ou movimento, a IA pode chutar um objeto decorativo ou colher.'
+      },
+      {
+        id: 'peneira',
+        category: 'cozinha_mesa',
+        categoryLabel: 'Cozinha & Mesa',
+        name: 'Peneira',
+        aliases: ['peneiras', 'peneirar', 'farinha', 'coar', 'malha', 'rede'],
+        primaryUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Kitchen_sieve.jpg/640px-Kitchen_sieve.jpg',
+        secondaryUrl: '',
+        fallbackKey: 'peneira',
+        contextUse: 'Separar partículas grossas, coar líquidos ou aerar ingredientes secos',
+        materials: 'Aço inox, alumínio, plástico ou tela fina',
+        description: 'Utensílio com aro circular e fundo de tela ou malha cheia de pequenos furos, permitindo a passagem de grãos finos ou líquidos e retendo o que é maior.',
+        visualHint: 'Repare na trama/malha perfurada no centro e na borda circular.',
+        biasNote: 'Sem mencionar grãos, farinha ou coar, uma estrutura com rede pode lembrar a IA uma escumadeira ou tampa perfurada.'
+      },
+      {
+        id: 'balanca',
+        category: 'cozinha_mesa',
+        categoryLabel: 'Cozinha & Mesa',
+        name: 'Balança',
+        aliases: ['balancas', 'balanças', 'peso', 'pesar', 'gramas', 'quilos'],
+        primaryUrl: 'https://images.unsplash.com/photo-1589939705384-5185137a7f0f?auto=format&fit=crop&w=800&q=80',
+        secondaryUrl: '',
+        fallbackKey: 'balanca',
+        contextUse: 'Medir massa ou peso de ingredientes e objetos',
+        materials: 'Plástico, metal, vidro ou componentes eletrônicos',
+        description: 'Instrumento de medição com superfície de apoio e mostrador ou visor que indica a massa/peso do que é colocado sobre ela.',
+        visualHint: 'Observe a base de apoio e o visor/mostrador de leitura.',
+        biasNote: 'A IA associa rapidamente palavras como "medir" e "massa/peso" a balança, mas pode confundir com relógio ou painel se o texto falar só de visor e botões.'
+      },
+      {
+        id: 'abajur',
+        category: 'casa_ferramentas',
+        categoryLabel: 'Casa & Ferramentas',
+        name: 'Abajur',
+        aliases: ['abajures', 'luminaria', 'luminária', 'candeeiro', 'lampada', 'lâmpada', 'mesa'],
+        primaryUrl: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=800&q=80',
+        secondaryUrl: '',
+        fallbackKey: 'abajur',
+        contextUse: 'Iluminar mesas, criados-mudos e cantos de leitura com luz difusa',
+        materials: 'Base de metal, cerâmica ou madeira e cúpula de tecido ou plástico',
+        description: 'Luminária de apoio formada por uma base estável, haste central e cúpula inclinada que suaviza e direciona a luz para baixo e para os lados.',
+        visualHint: 'Note a base inferior, a haste vertical e a cúpula mais larga na parte de baixo.',
+        biasNote: 'Em português do dia a dia, "abajur" e "luminária de mesa" se sobrepõem; a IA escolhe o termo mais frequente conforme as palavras usadas.'
+      },
+      {
+        id: 'escova',
+        category: 'acessorios_objetos',
+        categoryLabel: 'Acessórios & Objetos',
+        name: 'Escova',
+        aliases: ['escovas', 'cerdas', 'pentear', 'cabelo', 'limpar', 'cabo'],
+        primaryUrl: 'https://images.unsplash.com/photo-1522338242992-e1a54906a8da?auto=format&fit=crop&w=800&q=80',
+        secondaryUrl: '',
+        fallbackKey: 'escova',
+        contextUse: 'Pentear cabelos ou escovar superfícies e roupas',
+        materials: 'Plástico ou madeira no corpo e cerdas sintéticas ou naturais',
+        description: 'Objeto de uso diário composto por uma base com cabo ou empunhadura e dezenas de cerdas alinhadas para desembaraçar ou limpar.',
+        visualHint: 'Observe o conjunto de cerdas finas e o formato do corpo/cabo.',
+        biasNote: 'Se o aluno não indicar se é para cabelo ou limpeza, a IA pode apontar uma escova diferente daquela mostrada na imagem.'
+      },
+      {
+        id: 'guarda_chuva',
+        category: 'acessorios_objetos',
+        categoryLabel: 'Acessórios & Objetos',
+        name: 'Guarda-chuva',
+        aliases: ['guarda chuva', 'guardachuva', 'sombrinha', 'chuva', 'sol', 'varetas'],
+        primaryUrl: 'https://images.unsplash.com/photo-1534274988757-a28bf1a57c17?auto=format&fit=crop&w=800&q=80',
+        secondaryUrl: '',
+        fallbackKey: 'guarda_chuva',
+        contextUse: 'Proteger da chuva ou do sol forte ao caminhar na rua',
+        materials: 'Tecido impermeável, varetas de metal/fibra e cabo',
+        description: 'Objeto articulado de cobertura com estrutura de varetas que se abre como uma cúpula sobre um eixo central com cabo.',
+        visualHint: 'Repare na cobertura em formato de cúpula e na haste/cabo central.',
+        biasNote: 'Guarda-chuva e sombrinha têm estrutura muito próxima; a IA decide com base em pistas de chuva, sol ou formato.'
+      },
+      {
+        id: 'calculadora',
+        category: 'escritorio_estudo',
+        categoryLabel: 'Escritório & Estudo',
+        name: 'Calculadora',
+        aliases: ['calculadoras', 'calcular', 'conta', 'contas', 'numeros', 'números', 'teclas'],
+        primaryUrl: 'https://images.unsplash.com/photo-1587145820266-a5951eeb1de4?auto=format&fit=crop&w=800&q=80',
+        secondaryUrl: '',
+        fallbackKey: 'calculadora',
+        contextUse: 'Realizar operações matemáticas rápidas nos estudos ou no comércio',
+        materials: 'Plástico, visor de cristal líquido (LCD) e botões/teclas',
+        description: 'Pequeno aparelho eletrônico de bolso ou mesa com tela retangular e grade de teclas numéricas e de operações.',
+        visualHint: 'Observe o visor superior e o conjunto organizado de botões.',
+        biasNote: 'Sem citar números ou contas, um retângulo com botões pode ser confundido pela IA com controle remoto ou teclado.'
+      },
+      {
+        id: 'caneta_tinteiro',
+        category: 'escritorio_estudo',
+        categoryLabel: 'Escritório & Estudo',
+        name: 'Caneta-tinteiro',
+        aliases: ['caneta', 'canetas', 'tinteiro', 'pena', 'tinta', 'escrever', 'papel'],
+        primaryUrl: 'https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?auto=format&fit=crop&w=800&q=80',
+        secondaryUrl: '',
+        fallbackKey: 'caneta_tinteiro',
+        contextUse: 'Escrever com tinta líquida no papel',
+        materials: 'Metal, resina/plástico e ponta metálica fendida',
+        description: 'Instrumento de escrita alongado e fino, dotado de ponta metálica afilada com pequena fenda que conduz a tinta até o papel.',
+        visualHint: 'Note o corpo fino alongado e o formato afilado da ponta de escrita.',
+        biasNote: 'A IA costuma acertar "caneta" quando há pistas de escrita, mas pode especificar "esferográfica" ou "lapiseira" se não houver detalhes da ponta.'
+      },
+      {
+        id: 'fone_de_ouvido',
+        category: 'escritorio_estudo',
+        categoryLabel: 'Escritório & Estudo',
+        name: 'Fone de ouvido',
+        aliases: ['fone', 'fones', 'headphone', 'ouvir', 'audio', 'áudio', 'musica', 'música'],
+        primaryUrl: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80',
+        secondaryUrl: '',
+        fallbackKey: 'fone_de_ouvido',
+        contextUse: 'Ouvir músicas, aulas ou áudios de forma individual',
+        materials: 'Plástico, espuma/almofadas, metal e cabos ou Bluetooth',
+        description: 'Acessório de áudio composto por arco ou encaixes auriculares que ficam próximos ou sobre as orelhas para transmitir som.',
+        visualHint: 'Observe os dois lados simétricos voltados para as orelhas e o arco/conexão entre eles.',
+        biasNote: 'Quando o texto destaca som e orelhas, a IA acerta com alta probabilidade; sem essas pistas, pode confundir com acessório esportivo ou de cabeça.'
+      },
+      {
+        id: 'ampulheta',
+        category: 'escritorio_estudo',
+        categoryLabel: 'Escritório & Estudo',
+        name: 'Ampulheta',
+        aliases: ['ampulhetas', 'areia', 'tempo', 'cronometro', 'cronômetro', 'vidro'],
+        primaryUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Hourglass_drawing.svg/640px-Hourglass_drawing.svg.png',
+        secondaryUrl: '',
+        fallbackKey: 'ampulheta',
+        contextUse: 'Marcar intervalos de tempo pela passagem de areia fina',
+        materials: 'Vidro, areia fina e bases/hastes de madeira ou metal',
+        description: 'Instrumento de medição de tempo formado por dois reservatórios cônicos ou bulbosos ligados por um gargalo estreito por onde a areia escorre.',
+        visualHint: 'Repare no estreitamento central que liga as duas partes de cima e de baixo.',
+        biasNote: 'Ampulhetas são um exemplo clássico de objeto de forma marcante: se o aluno descrever o gargalo central e a passagem de tempo/areia, a IA tende a acertar.'
+      },
+      {
+        id: 'espelho_de_mao',
+        category: 'acessorios_objetos',
+        categoryLabel: 'Acessórios & Objetos',
+        name: 'Espelho de mão',
+        aliases: ['espelho', 'espelhos', 'reflexo', 'refletir', 'cabo'],
+        primaryUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/Hand_mirror.jpg/640px-Hand_mirror.jpg',
+        secondaryUrl: '',
+        fallbackKey: 'espelho_de_mao',
+        contextUse: 'Observar o próprio reflexo de perto em qualquer lugar',
+        materials: 'Superfície refletora/vidro, moldura e cabo',
+        description: 'Objeto portátil com superfície lisa e refletora emoldurada e um cabo para segurar com uma das mãos.',
+        visualHint: 'Observe a superfície circular ou oval refletora e o cabo que permite segurá-la.',
+        biasNote: 'Se o aluno descrever apenas "círculo com cabo", a IA pode apontar raquete, lupa ou colher grande antes de chegar a um espelho de mão.'
+      },
+      {
+        id: 'ferro_de_passar',
+        category: 'casa_ferramentas',
+        categoryLabel: 'Casa & Ferramentas',
+        name: 'Ferro de passar',
+        aliases: ['ferro', 'passar', 'roupa', 'roupas', 'amassado', 'vapor'],
+        primaryUrl: 'https://images.unsplash.com/photo-1589935715319-63260d1b069f?auto=format&fit=crop&w=800&q=80',
+        secondaryUrl: '',
+        fallbackKey: 'ferro_de_passar',
+        contextUse: 'Desamassar roupas e tecidos com calor e/ou vapor',
+        materials: 'Base metálica lisa, corpo plástico e alça ergonômica',
+        description: 'Eletrodoméstico ou utensílio com base plana e pontiaguda na frente, alça superior para empurrar e saídas de vapor para alisar tecidos.',
+        visualHint: 'Note a base triangular/pontiaguda na frente, a alça superior e os detalhes de vapor.',
+        biasNote: 'Sem mencionar tecidos ou calor, a IA pode associar a forma triangular com alça a outro utensílio doméstico.'
+      }
+    ];
+
+    // -------------------------------------------------------------------------
+    // 3. ESTADO GLOBAL DA APLICAÇÃO
+    // -------------------------------------------------------------------------
+    const appState = {
+      currentStage: 1,
+      currentObject: null,
+      studentText: '',
+      aiResult: null,
+      usedObjectIds: [],
+      isZoomed: false,
+      customGeminiKey: '',
+      stats: {
+        rounds: 0,
+        aiHits: 0,
+        aiBiases: 0
+      },
+      history: []
+    };
+
+    // -------------------------------------------------------------------------
+    // 4. UTILITÁRIOS DE TEXTO, ANTI-SPOILER E COPIA
+    // -------------------------------------------------------------------------
+    function normalizeText(str) {
+      return (str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9\s-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function detectForbiddenTerms(text, obj) {
+      if (!obj || !text) return [];
+      const normText = ` ${normalizeText(text)} `;
+      const found = [];
+
+      // Extrai palavras relevantes do nome oficial + sinônimos proibidos
+      const nameTokens = (obj.name || '')
+        .split(/[\s()/-]+/)
+        .filter(w => w.length >= 4 && !/^(para|como|sobre|com|sem|dos|das|uma|uns)$/i.test(w));
+
+      const candidates = [...new Set([...nameTokens, ...(obj.aliases || [])])];
+
+      for (const term of candidates) {
+        const normTerm = normalizeText(term);
+        if (normTerm.length < 4) continue;
+        const regex = new RegExp(`(^|\\s)${normTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(s|es)?(\\s|$)`, 'i');
+        if (regex.test(normText) && !found.some(f => normalizeText(f) === normTerm)) {
+          found.push(term);
+        }
+      }
+      return found;
+    }
+
+    function detectPhysicalAttributes(text) {
+      const norm = normalizeText(text);
+      return {
+        hasShape: /(redond|circul|ov|quadrad|retangul|cilindr|curv|alongad|achatad|pontiagud|triangular|conic|esfer|arco|base|topo|comprid|larg|fin|alto|baix|format|proporc)/.test(norm),
+        hasMaterial: /(madeira|metal|bronze|latao|ferro|aco|ceramica|barro|argila|couro|pele|vidro|pedra|fibra|tecido|plastico|aluminio|inox|dourad|escur|clar|lis|rugos|textur|cor)/.test(norm),
+        hasParts: /(cabo|alca|haste|corda|fio|abertura|bocal|gargalo|tampa|anel|disco|ponta|base|suporte|encaixe|furo|tubo|peca|visor|mostrador|cerda|lamina|tecla|usad|serv|cort|med|ilumin|passar)/.test(norm)
+      };
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const styles = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        success: 'bg-emerald-700 text-white border-emerald-600',
+        warning: 'bg-amber-600 text-white border-amber-500'
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 ${styles[type] || styles.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function copyTextSafe(text, message) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(message || 'Copiado com sucesso!', 'success');
+      } catch (e) {
+        showToast('Selecione o texto manualmente para copiar.', 'warning');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. BANCO DE OBJETOS DO DIA A DIA COM FALLBACK EM CASCATA 100% CONFIÁVEL
+    // -------------------------------------------------------------------------
+    function populateSpecificObjectDropdown() {
+      const filter = document.getElementById('pool-filter').value;
+      const select = document.getElementById('specific-object-select');
+      const items = filter === 'all'
+        ? EVERYDAY_OBJECTS
+        : EVERYDAY_OBJECTS.filter(o => o.category === filter);
+
+      select.innerHTML = '<option value="">-- Aleatório da categoria --</option>' + items.map((item, idx) => `
+        <option value="${item.id}">Objeto do dia a dia #${idx + 1} (${item.categoryLabel})</option>
+      `).join('');
+    }
+
+    async function loadEverydayObject(specificId = '') {
+      const loader = document.getElementById('image-loader');
+      const loaderText = document.getElementById('loader-status-text');
+      const imgEl = document.getElementById('target-image');
+      const filter = document.getElementById('pool-filter').value;
+
+      resetZoomState();
+      loader.classList.remove('hidden');
+      loaderText.textContent = 'Carregando objeto comum do dia a dia...';
+      document.getElementById('visual-hint-box').classList.add('hidden');
+
+      let chosen = null;
+      if (specificId) {
+        chosen = EVERYDAY_OBJECTS.find(o => o.id === specificId) || null;
+      }
+
+      if (!chosen) {
+        const pool = filter === 'all'
+          ? EVERYDAY_OBJECTS
+          : EVERYDAY_OBJECTS.filter(o => o.category === filter);
+
+        let candidates = pool.filter(i => !appState.usedObjectIds.includes(i.id));
+        if (candidates.length === 0) {
+          appState.usedObjectIds = [];
+          candidates = pool;
+        }
+        chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      }
+
+      const resolvedObj = {
+        ...chosen,
+        activeImageUrl: makeEverydaySvgDataUri(chosen.fallbackKey),
+        sourceLabel: 'Ilustração Dia a Dia (SVG)'
+      };
+
+      appState.currentObject = resolvedObj;
+      if (!appState.usedObjectIds.includes(resolvedObj.id)) {
+        appState.usedObjectIds.push(resolvedObj.id);
+      }
+
+      document.getElementById('image-category-badge').textContent = resolvedObj.categoryLabel;
+      document.getElementById('visual-hint-text').textContent = resolvedObj.visualHint;
+
+      // Cascata de carregamento: primaryUrl -> secondaryUrl -> SVG realista garantido
+      const tryLoadCandidateUrl = (url, label, onFail) => {
+        if (!url) {
+          onFail();
+          return;
+        }
+        const probe = new Image();
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            onFail();
+          }
+        }, 4500);
+
+        probe.onload = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolvedObj.activeImageUrl = url;
+          resolvedObj.sourceLabel = label;
+          imgEl.src = url;
+          document.getElementById('image-source-label').textContent = label;
+          loader.classList.add('hidden');
+        };
+
+        probe.onerror = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          onFail();
+        };
+
+        probe.src = url;
+      };
+
+      const useGuaranteedSvg = () => {
+        const svgUri = makeEverydaySvgDataUri(resolvedObj.fallbackKey);
+        resolvedObj.activeImageUrl = svgUri;
+        resolvedObj.sourceLabel = 'Ilustração Dia a Dia (SVG)';
+        imgEl.src = svgUri;
+        document.getElementById('image-source-label').textContent = 'Ilustração Dia a Dia (SVG)';
+        loader.classList.add('hidden');
+      };
+
+      tryLoadCandidateUrl(
+        resolvedObj.primaryUrl,
+        'Foto Aberta (Acervo Público)',
+        () => {
+          loaderText.textContent = 'Alternando para fonte secundária do objeto...';
+          tryLoadCandidateUrl(
+            resolvedObj.secondaryUrl,
+            'Foto Alternativa Verificada',
+            useGuaranteedSvg
+          );
+        }
+      );
+
+      const textarea = document.getElementById('student-description');
+      textarea.value = '';
+      appState.studentText = '';
+      validateEditorState();
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. ZOOM / LUPA OPCIONAL NA IMAGEM
+    // -------------------------------------------------------------------------
+    function resetZoomState() {
+      appState.isZoomed = false;
+      const imgEl = document.getElementById('target-image');
+      const frame = document.getElementById('image-frame');
+      const indicator = document.getElementById('zoom-indicator');
+      imgEl.style.transform = 'scale(1)';
+      imgEl.style.transformOrigin = 'center center';
+      frame.classList.remove('cursor-zoom-out');
+      frame.classList.add('cursor-zoom-in');
+      indicator.classList.add('hidden');
+    }
+
+    function toggleZoomState() {
+      appState.isZoomed = !appState.isZoomed;
+      const imgEl = document.getElementById('target-image');
+      const frame = document.getElementById('image-frame');
+      const indicator = document.getElementById('zoom-indicator');
+
+      if (appState.isZoomed) {
+        imgEl.style.transform = 'scale(1.85)';
+        frame.classList.remove('cursor-zoom-in');
+        frame.classList.add('cursor-zoom-out');
+        indicator.classList.remove('hidden');
+      } else {
+        resetZoomState();
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. VALIDAÇÃO EM TEMPO REAL DO TEXTO DO ESTUDANTE
+    // -------------------------------------------------------------------------
+    function validateEditorState() {
+      const textarea = document.getElementById('student-description');
+      const text = textarea.value;
+      appState.studentText = text;
+
+      const charLen = text.trim().length;
+      document.getElementById('char-counter').textContent = `${charLen} / 50 caracteres`;
+
+      // Detector Anti-Spoiler em tempo real
+      const forbidden = detectForbiddenTerms(text, appState.currentObject);
+      const warningBox = document.getElementById('forbidden-warning');
+      const foundListEl = document.getElementById('forbidden-found-list');
+
+      if (forbidden.length > 0) {
+        warningBox.classList.remove('hidden');
+        foundListEl.textContent = forbidden.join(', ');
+        textarea.classList.remove('border-slate-300', 'focus:border-brand-600');
+        textarea.classList.add('border-rose-500', 'focus:border-rose-600');
+      } else {
+        warningBox.classList.add('hidden');
+        textarea.classList.remove('border-rose-500', 'focus:border-rose-600');
+        textarea.classList.add('border-slate-300', 'focus:border-brand-600');
+      }
+
+      // Indicadores de atributos físicos mencionados
+      const attrs = detectPhysicalAttributes(text);
+      const updateChip = (id, active, textLabel) => {
+        const el = document.getElementById(id);
+        if (active) {
+          el.className = 'px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-300 text-emerald-800 font-bold';
+          el.textContent = '✓ ' + textLabel;
+        } else {
+          el.className = 'px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-400 font-medium';
+          el.textContent = '○ ' + textLabel;
+        }
+      };
+      updateChip('attr-shape', attrs.hasShape, 'Forma/Geometria');
+      updateChip('attr-material', attrs.hasMaterial, 'Material/Cor');
+      updateChip('attr-parts', attrs.hasParts, 'Partes/Estrutura');
+
+      // Barra de Riqueza Descritiva
+      const bar = document.getElementById('detail-quality-bar');
+      const label = document.getElementById('detail-quality-label');
+      const pct = Math.min(100, Math.round((charLen / 110) * 100));
+      bar.style.width = `${pct}%`;
+
+      if (charLen < 50) {
+        bar.className = 'bg-slate-400 h-full rounded-full transition-all duration-300';
+        label.textContent = `Restam ${50 - charLen} caracteres`;
+        label.className = 'font-bold text-slate-500';
+      } else if (charLen < 110) {
+        bar.className = 'bg-amber-500 h-full rounded-full transition-all duration-300';
+        label.textContent = 'Mínimo atingido! Adicione mais detalhes';
+        label.className = 'font-bold text-amber-700';
+      } else {
+        bar.className = 'bg-emerald-600 h-full rounded-full transition-all duration-300';
+        label.textContent = 'Ótima descrição! Pronta para o teste';
+        label.className = 'font-bold text-emerald-700';
+      }
+
+      // Habilita/Desabilita botão de envio
+      const submitBtn = document.getElementById('btn-submit-description');
+      const canSubmit = charLen >= 50 && forbidden.length === 0;
+
+      if (canSubmit) {
+        submitBtn.disabled = false;
+        submitBtn.className = 'w-full py-3.5 px-5 rounded-xl font-extrabold text-sm transition shadow-sm flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white cursor-pointer';
+      } else {
+        submitBtn.disabled = true;
+        submitBtn.className = 'w-full py-3.5 px-5 rounded-xl font-extrabold text-sm transition shadow-sm flex items-center justify-center gap-2 bg-slate-300 text-slate-500 cursor-not-allowed';
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. INFERÊNCIA CEGA VIA GEMINI 2.5 FLASH (SÓ O TEXTO DO ALUNO, 0 PIXELS)
+    // -------------------------------------------------------------------------
+    function getEffectiveGeminiApiKey() {
+      return (appState.customGeminiKey || '').trim();
+    }
+
+    function updateApiModalStatus() {
+      const statusEl = document.getElementById('api-mode-status');
+      const key = getEffectiveGeminiApiKey();
+      if (key) {
+        statusEl.textContent = 'Chave personalizada ativa nesta sessão. O sistema enviará o texto diretamente ao gemini-2.5-flash.';
+      } else {
+        statusEl.textContent = 'Sem chave manual digitada: o sistema tentará o endpoint padrão do ambiente e, se indisponível, usará o simulador estatístico local transparente.';
+      }
+    }
+
+    async function queryBlindGeminiAI(studentDescription) {
+      const apiKey = getEffectiveGeminiApiKey();
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      const systemInstruction = `Você é um motor de inferência estatística em um experimento educacional do Ensino Médio chamado "Olho Humano vs. Estatística IA".
+Você NÃO vê nenhuma imagem (0 pixels) e não possui pensamento crítico ou consciência.
+Você recebe APENAS a descrição textual escrita por um estudante sobre um objeto comum do dia a dia.
+Tente adivinhar qual objeto do dia a dia é com base exclusivamente nas palavras fornecidas e explique de forma didática como associou essas palavras a padrões estatísticos de linguagem.
+Responda estritamente no formato JSON solicitado, em português do Brasil.`;
+
+      const userPrompt = `Descrição escrita pelo estudante:
+"${studentDescription}"
+
+Com base APENAS nessas palavras, retorne:
+1. "palpitePrincipal": nome do objeto comum do dia a dia mais provável.
+2. "confianca": inteiro de 0 a 100 indicando confiança estatística.
+3. "hipoteses": lista com exatamente 3 candidatos (o primeiro sendo o palpitePrincipal) e probabilidades estimadas.
+4. "palavrasGatilho": 3 a 5 palavras ou trechos curtos do texto do aluno que mais influenciaram sua aposta.
+5. "justificativaEstatistica": explicação didática (2 frases) de como as palavras ativaram associações estatísticas sem "ver" o objeto.`;
+
+      const payload = {
+        contents: [{ parts: [{ text: userPrompt }] }],
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              palpitePrincipal: { type: "STRING" },
+              confianca: { type: "INTEGER" },
+              hipoteses: {
+                type: "ARRAY",
+                items: {
+                  type: "OBJECT",
+                  properties: {
+                    objeto: { type: "STRING" },
+                    probabilidade: { type: "INTEGER" }
+                  },
+                  required: ["objeto", "probabilidade"]
+                }
+              },
+              palavrasGatilho: {
+                type: "ARRAY",
+                items: { type: "STRING" }
+              },
+              justificativaEstatistica: { type: "STRING" }
+            },
+            required: ["palpitePrincipal", "confianca", "hipoteses", "palavrasGatilho", "justificativaEstatistica"]
+          }
+        }
+      };
+
+      const delays = [1000, 2000];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const result = await response.json();
+          const rawJson = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!rawJson) throw new Error('Resposta vazia');
+          return { ...JSON.parse(rawJson), engineLabel: 'gemini-2.5-flash' };
+        } catch (err) {
+          if (attempt < delays.length) {
+            await new Promise(r => setTimeout(r, delays[attempt]));
+          } else {
+            return { ...buildEverydayStatisticalGuess(studentDescription), engineLabel: 'Simulador Estatístico Local (Sem Chave Externa)' };
+          }
+        }
+      }
+    }
+
+    function buildEverydayStatisticalGuess(desc) {
+      const norm = normalizeText(desc);
+      let guess = 'Xícara ou caneca';
+      let second = 'Pote ou recipiente doméstico';
+      let third = 'Bule';
+
+      if (/colher|mexer|molho|panela|concav|cabo.*madeira/.test(norm)) {
+        guess = 'Colher de pau';
+        second = 'Espátula de cozinha';
+        third = 'Concha';
+      } else if (/chave|fechadura|porta|dente|argola|haste/.test(norm)) {
+        guess = 'Chave';
+        second = 'Cadeado';
+        third = 'Chaveiro';
+      } else if (/regar|planta|jardim|agua|bico/.test(norm)) {
+        guess = 'Regador';
+        second = 'Chaleira';
+        third = 'Jarra';
+      } else if (/cortar|lamina|papel|tecido|dedo|alca/.test(norm)) {
+        guess = 'Tesoura';
+        second = 'Alicate';
+        third = 'Estilete';
+      } else if (/ferver|vapor|fogao/.test(norm)) {
+        guess = 'Chaleira';
+        second = 'Bule';
+        third = 'Panela';
+      } else if (/cafe|cha|servir|tampa|bico/.test(norm)) {
+        guess = 'Bule';
+        second = 'Xícara';
+        third = 'Chaleira';
+      } else if (/pulso|hora|ponteiro|mostrador/.test(norm)) {
+        guess = 'Relógio de pulso';
+        second = 'Pulseira';
+        third = 'Cronômetro';
+      } else if (/trancar|cadeado|arco|segredo/.test(norm)) {
+        guess = 'Cadeado';
+        second = 'Chave';
+        third = 'Trava';
+      } else if (/luz|escuro|pilha|feixe|lanterna/.test(norm)) {
+        guess = 'Lanterna';
+        second = 'Abajur';
+        third = 'Luminária';
+      } else if (/lente|nariz|orelha|ver|sol/.test(norm)) {
+        guess = 'Óculos';
+        second = 'Lupa';
+        third = 'Espelho de mão';
+      } else if (/prego|bater|martelo|impacto/.test(norm)) {
+        guess = 'Martelo';
+        second = 'Chave de fenda';
+        third = 'Alicate';
+      } else if (/som|sacudir|agitar|chocalho|ritmo/.test(norm)) {
+        guess = 'Chocalho';
+        second = 'Guizo';
+        third = 'Brinquedo sonoro';
+      } else if (/peneir|coar|farinha|malha|furo|rede/.test(norm)) {
+        guess = 'Peneira';
+        second = 'Escumadeira';
+        third = 'Coador';
+      } else if (/peso|pesar|massa|grama|quilo/.test(norm)) {
+        guess = 'Balança';
+        second = 'Calculadora';
+        third = 'Medidor';
+      } else if (/abajur|cupula|luminaria|leitura/.test(norm)) {
+        guess = 'Abajur';
+        second = 'Luminária';
+        third = 'Lanterna';
+      } else if (/cerda|pentear|cabelo|escov/.test(norm)) {
+        guess = 'Escova';
+        second = 'Pente';
+        third = 'Escova de limpeza';
+      } else if (/chuva|vareta|cupula|guarda/.test(norm)) {
+        guess = 'Guarda-chuva';
+        second = 'Sombrinha';
+        third = 'Cobertura';
+      } else if (/calcul|conta|numero|tecla|visor/.test(norm)) {
+        guess = 'Calculadora';
+        second = 'Relógio digital';
+        third = 'Controle';
+      } else if (/escrev|tinta|papel|ponta|caneta/.test(norm)) {
+        guess = 'Caneta-tinteiro';
+        second = 'Caneta';
+        third = 'Lápis';
+      } else if (/ouvir|audio|musica|ouvido|orelha/.test(norm)) {
+        guess = 'Fone de ouvido';
+        second = 'Caixa de som';
+        third = 'Microfone';
+      } else if (/areia|tempo|gargalo|ampulheta/.test(norm)) {
+        guess = 'Ampulheta';
+        second = 'Cronômetro';
+        third = 'Relógio de areia';
+      } else if (/espelho|reflexo|reflet/.test(norm)) {
+        guess = 'Espelho de mão';
+        second = 'Lupa';
+        third = 'Espelho de bolso';
+      } else if (/roupa|passar|amassad|ferro|vapor/.test(norm)) {
+        guess = 'Ferro de passar';
+        second = 'Vaporizador';
+        third = 'Ferro doméstico';
+      }
+
+      const words = desc.split(/\s+/).filter(w => w.length > 3).slice(0, 4);
+      return {
+        palpitePrincipal: guess,
+        confianca: 74,
+        hipoteses: [
+          { objeto: guess, probabilidade: 74 },
+          { objeto: second, probabilidade: 17 },
+          { objeto: third, probabilidade: 9 }
+        ],
+        palavrasGatilho: words.length ? words : ['formato', 'material', 'uso'],
+        justificativaEstatistica: 'Sem enxergar a imagem, calculei a associação estatística entre os termos descritos e objetos comuns do cotidiano.'
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. TRANSIÇÃO DE ETAPAS, REVELAÇÃO E AUDITORIA DE VIÉS
+    // -------------------------------------------------------------------------
+    function setStage(stageNumber) {
+      appState.currentStage = stageNumber;
+      document.getElementById('stage-1').classList.toggle('hidden', stageNumber !== 1);
+      document.getElementById('stage-2').classList.toggle('hidden', stageNumber !== 2);
+      document.getElementById('stage-3').classList.toggle('hidden', stageNumber !== 3);
+
+      for (let i = 1; i <= 3; i++) {
+        const pill = document.getElementById(`step-pill-${i}`);
+        if (i === stageNumber) {
+          pill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-lg font-bold bg-brand-600 text-white whitespace-nowrap';
+        } else if (i < stageNumber) {
+          pill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-lg font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap';
+        } else {
+          pill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-lg font-semibold bg-slate-100 text-slate-500 whitespace-nowrap';
+        }
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function evaluateMatch(realObj, aiGuess) {
+      const normGuess = normalizeText(aiGuess);
+      const targets = [realObj.name, ...(realObj.aliases || [])]
+        .map(normalizeText)
+        .filter(t => t.length >= 4 && !/^(instrumento|objeto|ferramenta|ceramica|madeira|disco)$/.test(t));
+
+      for (const t of targets) {
+        if (normGuess.includes(t) || t.includes(normGuess)) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    async function runBlindInference() {
+      const text = appState.studentText.trim();
+      const forbidden = detectForbiddenTerms(text, appState.currentObject);
+      if (text.length < 50 || forbidden.length > 0) return;
+
+      document.getElementById('processing-text-preview').textContent = `"${text}"`;
+      setStage(2);
+
+      const startTime = Date.now();
+      const aiResponse = await queryBlindGeminiAI(text);
+
+      const elapsed = Date.now() - startTime;
+      if (elapsed < 1100) {
+        await new Promise(r => setTimeout(r, 1100 - elapsed));
+      }
+
+      appState.aiResult = aiResponse;
+      const isHit = evaluateMatch(appState.currentObject, aiResponse.palpitePrincipal);
+
+      appState.stats.rounds += 1;
+      if (isHit) {
+        appState.stats.aiHits += 1;
+      } else {
+        appState.stats.aiBiases += 1;
+      }
+      updateScoreboardUI();
+
+      const defaultDiagnosis = isHit
+        ? 'Acertou por associação estatística forte com palavras frequentes'
+        : 'Ambiguidade de forma/material: descrição lembrou outro objeto comum';
+
+      const roundEntry = {
+        roundNumber: appState.stats.rounds,
+        objectName: appState.currentObject.name,
+        category: appState.currentObject.categoryLabel,
+        sourceLabel: appState.currentObject.sourceLabel,
+        engineLabel: aiResponse.engineLabel || 'gemini-2.5-flash',
+        studentDescription: text,
+        aiGuess: aiResponse.palpitePrincipal,
+        aiConfidence: aiResponse.confianca,
+        isHit,
+        reflectionFactor: defaultDiagnosis,
+        reflectionNote: ''
+      };
+      appState.history.unshift(roundEntry);
+      updateHistoryBadge();
+
+      renderStage3(isHit, defaultDiagnosis);
+      setStage(3);
+    }
+
+    function renderStage3(isHit, defaultDiagnosis) {
+      const obj = appState.currentObject;
+      const ai = appState.aiResult;
+
+      const banner = document.getElementById('verdict-banner');
+      const badge = document.getElementById('verdict-badge');
+      const headline = document.getElementById('verdict-headline');
+      const subtext = document.getElementById('verdict-subtext');
+
+      if (isHit) {
+        banner.className = 'rounded-2xl border border-emerald-300 bg-emerald-50/80 p-5 sm:p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4';
+        badge.className = 'inline-block text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-600 text-white';
+        badge.textContent = '✓ Associação Estatística Atingiu o Alvo';
+        headline.textContent = `A IA respondeu "${ai.palpitePrincipal}" (${ai.confianca}% de confiança) — sem ver a imagem!`;
+        subtext.textContent = 'As palavras que você escolheu ativaram padrões estatísticos próximos ao objeto real. Ainda assim, isso ocorre por cálculo de probabilidade textual, não por compreensão humana.';
+      } else {
+        banner.className = 'rounded-2xl border border-rose-300 bg-rose-50/80 p-5 sm:p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4';
+        badge.className = 'inline-block text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-rose-600 text-white';
+        badge.textContent = '⚠️ Erro / Viés Estatístico Exposto';
+        headline.textContent = `A IA chutou "${ai.palpitePrincipal}" (${ai.confianca}%), mas o objeto real é "${obj.name}".`;
+        subtext.textContent = 'Sem visão real nem pensamento crítico, a IA apostou no padrão mais provável para o texto enviado.';
+      }
+
+      // Revelação do Objeto Real
+      document.getElementById('reveal-image').src = obj.activeImageUrl;
+      document.getElementById('reveal-source-tag').textContent = obj.sourceLabel;
+      document.getElementById('reveal-object-name').textContent = obj.name;
+      document.getElementById('reveal-culture').textContent = obj.categoryLabel;
+      document.getElementById('reveal-period').textContent = obj.contextUse;
+      document.getElementById('reveal-material').textContent = obj.materials;
+      document.getElementById('reveal-object-desc').textContent = obj.description;
+      document.getElementById('reveal-student-text').textContent = `"${appState.studentText}"`;
+
+      // Palpite da IA
+      document.getElementById('ai-confidence-pill').textContent = `Confiança: ${ai.confianca}%`;
+      document.getElementById('ai-main-guess').textContent = ai.palpitePrincipal;
+      document.getElementById('ai-reasoning-text').textContent = `${ai.justificativaEstatistica} [Motor: ${ai.engineLabel || 'gemini-2.5-flash'}]`;
+
+      const hypContainer = document.getElementById('ai-hypotheses-list');
+      hypContainer.innerHTML = (ai.hipoteses || []).map((h, idx) => `
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs">
+            <span class="font-semibold text-slate-800">${idx + 1}. ${h.objeto}</span>
+            <span class="font-mono font-bold text-slate-600">${h.probabilidade}%</span>
+          </div>
+          <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+            <div class="${idx === 0 ? 'bg-indigo-600' : 'bg-slate-400'} h-full rounded-full" style="width: ${Math.min(100, h.probabilidade)}%"></div>
+          </div>
+        </div>
+      `).join('');
+
+      const triggersContainer = document.getElementById('ai-trigger-words');
+      triggersContainer.innerHTML = (ai.palavrasGatilho || []).map(w => `
+        <span class="text-xs font-mono font-semibold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-200">
+          "${w}"
+        </span>
+      `).join('');
+
+      document.getElementById('bias-case-analysis').textContent = obj.biasNote;
+      document.getElementById('reflection-select').value = defaultDiagnosis;
+      document.getElementById('reflection-note').value = '';
+    }
+
+    function updateScoreboardUI() {
+      document.getElementById('score-rounds').textContent = appState.stats.rounds;
+      document.getElementById('score-hits').textContent = appState.stats.aiHits;
+      document.getElementById('score-biases').textContent = appState.stats.aiBiases;
+    }
+
+    function updateHistoryBadge() {
+      document.getElementById('history-count-btn').textContent = appState.history.length;
+    }
+
+    // -------------------------------------------------------------------------
+    // 10. DIÁRIO DE AUDITORIA & RELATÓRIO
+    // -------------------------------------------------------------------------
+    function renderHistoryModal() {
+      const container = document.getElementById('history-list-container');
+      const summaryBox = document.getElementById('history-stats-summary');
+
+      const kitchenHome = appState.history.filter(h => h.category === 'Cozinha & Mesa' || h.category === 'Casa & Ferramentas');
+      const kitchenHomeHits = kitchenHome.filter(h => h.isHit).length;
+      const officeAcc = appState.history.filter(h => h.category === 'Escritório & Estudo' || h.category === 'Acessórios & Objetos');
+      const officeAccHits = officeAcc.filter(h => h.isHit).length;
+
+      summaryBox.innerHTML = `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <span class="text-slate-500 block">Total Auditado</span>
+          <strong class="text-base text-slate-900">${appState.stats.rounds} rodadas</strong>
+        </div>
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+          <span class="text-amber-800 block">Cozinha, Mesa, Casa & Ferramentas</span>
+          <strong class="text-base text-amber-950">${kitchenHomeHits}/${kitchenHome.length} acertos da IA</strong>
+        </div>
+        <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200">
+          <span class="text-indigo-800 block">Escritório, Estudo & Acessórios</span>
+          <strong class="text-base text-indigo-950">${officeAccHits}/${officeAcc.length} acertos da IA</strong>
+        </div>
+      `;
+
+      if (appState.history.length === 0) {
+        container.innerHTML = `
+          <div class="p-6 rounded-xl bg-slate-50 border border-slate-200 text-center text-slate-500">
+            Nenhuma rodada registrada ainda. Descreva um objeto do dia a dia sem dizer o nome dele para começar!
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = appState.history.map(item => `
+        <div class="p-4 rounded-xl border ${item.isHit ? 'border-emerald-200 bg-emerald-50/40' : 'border-rose-200 bg-rose-50/40'} space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-extrabold text-slate-900">Rodada #${item.roundNumber}: ${item.objectName}</span>
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${item.isHit ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+              ${item.isHit ? '✓ Acerto Estatístico' : '⚠️ Erro / Viés'}
+            </span>
+          </div>
+          <p class="text-xs text-slate-600"><strong>Categoria:</strong> ${item.category} | <strong>Palpite da IA:</strong> ${item.aiGuess} (${item.aiConfidence}%)</p>
+          <p class="text-xs text-slate-700 italic">"${item.studentDescription}"</p>
+          <p class="text-xs text-indigo-900"><strong>Auditoria:</strong> ${item.reflectionFactor}${item.reflectionNote ? ` — "${item.reflectionNote}"` : ''}</p>
+        </div>
+      `).join('');
+    }
+
+    function buildSessionReportText() {
+      const lines = [
+        'RELATÓRIO — OLHO HUMANO VS. ESTATÍSTICA IA (ENSINO MÉDIO)',
+        'Dinâmica: Descrição cega de objetos do dia a dia (inferência apenas por texto, sem imagem)',
+        `Rodadas: ${appState.stats.rounds} | Acertos da IA: ${appState.stats.aiHits} | Erros/Vieses da IA: ${appState.stats.aiBiases}`,
+        '------------------------------------------------------------'
+      ];
+
+      if (appState.history.length === 0) {
+        lines.push('Nenhuma rodada registrada.');
+      } else {
+        appState.history.slice().reverse().forEach(h => {
+          lines.push(`Rodada ${h.roundNumber} | Objeto Real: ${h.objectName} (${h.category})`);
+          lines.push(`- Descrição do aluno: "${h.studentDescription}"`);
+          lines.push(`- Palpite da IA: ${h.aiGuess} (Confiança: ${h.aiConfidence}%) -> ${h.isHit ? 'ACERTOU' : 'ERROU/VIÉS'}`);
+          lines.push(`- Auditoria: ${h.reflectionFactor}${h.reflectionNote ? ` | Nota: ${h.reflectionNote}` : ''}`);
+          lines.push('');
+        });
+      }
+
+      lines.push('Conclusão: A IA não possui pensamento crítico nem vê o mundo; ela estima probabilidades a partir de padrões de palavras nos dados de treinamento.');
+      return lines.join('\n');
+    }
+
+    // -------------------------------------------------------------------------
+    // 11. EVENTOS DE INTERFACE E INICIALIZAÇÃO
+    // -------------------------------------------------------------------------
+    document.addEventListener('DOMContentLoaded', () => {
+      populateSpecificObjectDropdown();
+      loadEverydayObject();
+
+      // Zoom / Lupa Interativa
+      const frame = document.getElementById('image-frame');
+      const imgEl = document.getElementById('target-image');
+      document.getElementById('btn-toggle-zoom').addEventListener('click', toggleZoomState);
+      frame.addEventListener('click', toggleZoomState);
+      frame.addEventListener('mousemove', (e) => {
+        if (!appState.isZoomed) return;
+        const rect = frame.getBoundingClientRect();
+        const xPct = ((e.clientX - rect.left) / rect.width) * 100;
+        const yPct = ((e.clientY - rect.top) / rect.height) * 100;
+        imgEl.style.transformOrigin = `${xPct}% ${yPct}%`;
+      });
+
+      // Editor e 5 Chips Auxiliares
+      const textarea = document.getElementById('student-description');
+      textarea.addEventListener('input', validateEditorState);
+
+      document.querySelectorAll('.snippet-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const snippet = btn.getAttribute('data-snippet');
+          const prefix = textarea.value && !textarea.value.endsWith(' ') ? ' ' : '';
+          textarea.value += prefix + snippet;
+          textarea.focus();
+          validateEditorState();
+        });
+      });
+
+      document.getElementById('btn-peek-hint').addEventListener('click', () => {
+        document.getElementById('visual-hint-box').classList.toggle('hidden');
+      });
+
+      document.getElementById('btn-new-image').addEventListener('click', () => {
+        document.getElementById('specific-object-select').value = '';
+        loadEverydayObject();
+      });
+
+      document.getElementById('pool-filter').addEventListener('change', () => {
+        populateSpecificObjectDropdown();
+        loadEverydayObject();
+      });
+
+      document.getElementById('specific-object-select').addEventListener('change', (e) => {
+        loadEverydayObject(e.target.value);
+      });
+
+      document.getElementById('btn-submit-description').addEventListener('click', runBlindInference);
+
+      // Etapa 3
+      document.getElementById('btn-retry-same').addEventListener('click', () => {
+        setStage(1);
+        textarea.focus();
+      });
+
+      document.getElementById('btn-next-round').addEventListener('click', async () => {
+        document.getElementById('specific-object-select').value = '';
+        setStage(1);
+        await loadEverydayObject();
+      });
+
+      document.getElementById('btn-save-reflection').addEventListener('click', () => {
+        if (appState.history.length > 0) {
+          appState.history[0].reflectionFactor = document.getElementById('reflection-select').value;
+          appState.history[0].reflectionNote = document.getElementById('reflection-note').value.trim();
+          showToast('Registro salvo no Diário!', 'success');
+        }
+      });
+
+      // Modal Configuração da API Gemini
+      const apiModal = document.getElementById('api-config-modal');
+      const apiKeyInput = document.getElementById('gemini-api-key-input');
+      document.getElementById('btn-open-api-config').addEventListener('click', () => {
+        apiKeyInput.value = appState.customGeminiKey;
+        updateApiModalStatus();
+        apiModal.classList.remove('hidden');
+      });
+      const closeApiModal = () => apiModal.classList.add('hidden');
+      document.getElementById('btn-close-api').addEventListener('click', closeApiModal);
+      apiModal.addEventListener('click', (e) => { if (e.target === apiModal) closeApiModal(); });
+
+      document.getElementById('btn-save-api-key').addEventListener('click', () => {
+        appState.customGeminiKey = apiKeyInput.value.trim();
+        updateApiModalStatus();
+        closeApiModal();
+        showToast(appState.customGeminiKey ? 'Chave Gemini configurada para esta sessão.' : 'Modo padrão ativado.', 'success');
+      });
+
+      document.getElementById('btn-clear-api-key').addEventListener('click', () => {
+        appState.customGeminiKey = '';
+        apiKeyInput.value = '';
+        updateApiModalStatus();
+        showToast('Chave manual removida.', 'info');
+      });
+
+      // Modal Diário
+      const historyModal = document.getElementById('history-modal');
+      document.getElementById('btn-open-history').addEventListener('click', () => {
+        renderHistoryModal();
+        historyModal.classList.remove('hidden');
+      });
+      const closeHistory = () => historyModal.classList.add('hidden');
+      document.getElementById('btn-close-history').addEventListener('click', closeHistory);
+      document.getElementById('btn-close-history-footer').addEventListener('click', closeHistory);
+      historyModal.addEventListener('click', (e) => { if (e.target === historyModal) closeHistory(); });
+
+      document.getElementById('btn-copy-summary').addEventListener('click', () => {
+        copyTextSafe(buildSessionReportText(), 'Relatório completo copiado para entregar ao professor!');
+      });
+
+      // Modal Modo Professor
+      const teacherModal = document.getElementById('teacher-modal');
+      document.getElementById('btn-open-teacher').addEventListener('click', () => {
+        teacherModal.classList.remove('hidden');
+      });
+      const closeTeacher = () => teacherModal.classList.add('hidden');
+      document.getElementById('btn-close-teacher').addEventListener('click', closeTeacher);
+      document.getElementById('btn-close-teacher-footer').addEventListener('click', closeTeacher);
+      teacherModal.addEventListener('click', (e) => { if (e.target === teacherModal) closeTeacher(); });
+
+      // Zerar Sessão
+      document.getElementById('btn-reset-session').addEventListener('click', () => {
+        appState.stats = { rounds: 0, aiHits: 0, aiBiases: 0 };
+        appState.history = [];
+        document.getElementById('specific-object-select').value = '';
+        updateScoreboardUI();
+        updateHistoryBadge();
+        setStage(1);
+        loadEverydayObject();
+        showToast('Placar e diário zerados para nova rodada.', 'info');
+      });
+    });
+  </script>
+</body>
+</html>
